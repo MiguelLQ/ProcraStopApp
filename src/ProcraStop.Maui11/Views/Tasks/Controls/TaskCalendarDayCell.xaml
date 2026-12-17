@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ProcraStop.Maui11.Views.Tasks.Controls"
+             x:Class="ProcraStop.Maui11.Views.Tasks.Controls.TaskCalendarDayCell"
+             x:DataType="controls:TaskCalendarDayCell"
+             x:Name="Root">
+    <Border x:Name="DaySurface"
+            MinimumHeightRequest="48"
+            Padding="4"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 14"
+            BackgroundColor="Transparent"
+            SemanticProperties.Description="{Binding Day.AccessibilityLabel, Source={x:Reference Root}}">
+        <Border.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding SelectCommand, Source={x:Reference Root}}"
+                                  CommandParameter="{Binding Day, Source={x:Reference Root}}" />
+        </Border.GestureRecognizers>
+
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="0">
+            <Label x:Name="DayNameLabel"
+                   Text="{Binding Day.DayName, Source={x:Reference Root}}"
+                   Style="{StaticResource LabelSmallStyle}"
+                   HorizontalTextAlignment="Center" />
+            <Label x:Name="DayNumberLabel"
+                   Grid.Row="1"
+                   Text="{Binding Day.DayNumber, Source={x:Reference Root}}"
+                   FontFamily="MontserratSemiBold"
+                   FontSize="16"
+                   HorizontalTextAlignment="Center"
+                   VerticalTextAlignment="Center" />
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,*" ColumnSpacing="2" HeightRequest="8">
+                <BoxView Grid.Column="1"
+                         WidthRequest="5" HeightRequest="5" CornerRadius="3"
+                         Color="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}"
+                         IsVisible="{Binding Day.HasNormalTasks, Source={x:Reference Root}}" />
+                <BoxView Grid.Column="2"
+                         WidthRequest="5" HeightRequest="5" CornerRadius="3"
+                         Color="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}"
+                         IsVisible="{Binding Day.HasOverdue, Source={x:Reference Root}}" />
+            </Grid>
+        </Grid>
+
+        <Border.Triggers>
+            <DataTrigger TargetType="Border"
+                         Binding="{Binding Day.IsToday, Source={x:Reference Root}}"
+                         Value="True">
+                <Setter Property="StrokeThickness" Value="1" />
+                <Setter Property="Stroke">
+                    <Setter.Value>
+                        <AppThemeBinding Light="{StaticResource PrimaryLight}" Dark="{StaticResource PrimaryDark}" />
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
+            <DataTrigger TargetType="Border"
+                         Binding="{Binding Day.IsSelected, Source={x:Reference Root}}"
+                         Value="True">
+                <Setter Property="BackgroundColor">
+                    <Setter.Value>
+                        <AppThemeBinding Light="{StaticResource PrimaryLight}" Dark="{StaticResource PrimaryDark}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="StrokeThickness" Value="0" />
+            </DataTrigger>
+            <DataTrigger TargetType="Border"
+                         Binding="{Binding Day.IsCurrentMonth, Source={x:Reference Root}}"
+                         Value="False">
+                <Setter Property="Opacity" Value="0.45" />
+            </DataTrigger>
+        </Border.Triggers>
+    </Border>
+
+    <ContentView.Triggers>
+        <DataTrigger TargetType="ContentView"
+                     Binding="{Binding Day.IsSelected, Source={x:Reference Root}}"
+                     Value="True">
+            <Setter TargetName="DayNameLabel" Property="Label.TextColor" Value="{StaticResource OnPrimary}" />
+            <Setter TargetName="DayNumberLabel" Property="Label.TextColor" Value="{StaticResource OnPrimary}" />
+        </DataTrigger>
+    </ContentView.Triggers>
+</ContentView>

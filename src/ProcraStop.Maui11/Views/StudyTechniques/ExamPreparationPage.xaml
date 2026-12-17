@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.StudyTechniques"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             x:Class="ProcraStop.Maui11.Views.StudyTechniques.ExamPreparationPage"
+             x:DataType="vm:ExamPreparationViewModel" x:Name="PageRoot" Title="Preparar examen" Shell.TabBarIsVisible="False">
+    <Grid Margin="20,8,20,24">
+        <ScrollView IsVisible="{Binding HasContent}">
+            <VerticalStackLayout Spacing="18">
+                <VerticalStackLayout Spacing="4"><Label Text="Preparación de examen" Style="{StaticResource HeadlineLargeStyle}" /><Label Text="Cobertura real, práctica y errores que debes reforzar." Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout>
+                <Picker ItemsSource="{Binding Exams}" ItemDisplayBinding="{Binding Title}" SelectedItem="{Binding SelectedExam}" Title="Selecciona un examen" />
+                <Border Style="{StaticResource PSCardHeroStyle}"><VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Cobertura de temas" Style="{StaticResource TitleMediumStyle}" /><Label Grid.Column="1" Text="{Binding ExamDateText}" Style="{StaticResource LabelMediumStyle}" /></Grid>
+                    <ProgressBar Progress="{Binding CoverageProgress}" HeightRequest="8" />
+                    <Label Text="{Binding CoverageText}" Style="{StaticResource BodyLargeStyle}" /><Label Text="{Binding SessionsText}" Style="{StaticResource BodySmallStyle}" />
+                </VerticalStackLayout></Border>
+                <VerticalStackLayout Spacing="8"><Label Text="Temas pendientes" Style="{StaticResource TitleLargeStyle}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding PendingTopics}" Spacing="6"><BindableLayout.ItemTemplate><DataTemplate x:DataType="x:String"><Border Style="{StaticResource PSCardStyle}" Padding="12,8"><Label Text="{Binding .}" Style="{StaticResource BodyMediumStyle}" /></Border></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout>
+                </VerticalStackLayout>
+                <Border Style="{StaticResource PSCardStyle}"><VerticalStackLayout Spacing="12"><Label Text="Nuevo simulacro" Style="{StaticResource TitleLargeStyle}" /><Entry Text="{Binding ScoreText}" Placeholder="Puntaje (0–100)" Keyboard="Numeric" MaxLength="3" /><Editor Text="{Binding Errors}" Placeholder="Errores separados por coma" MaxLength="1000" AutoSize="TextChanges" MinimumHeightRequest="88" /><Button Text="Registrar simulacro" Command="{Binding RecordSimulationCommand}" Style="{StaticResource PSButtonPrimaryStyle}" /><Label Text="{Binding Feedback}" Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout></Border>
+                <VerticalStackLayout Spacing="8"><Label Text="Evolución" Style="{StaticResource TitleLargeStyle}" /><Label Text="{Binding EvolutionText}" Style="{StaticResource BodyLargeStyle}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding History}" Spacing="8"><BindableLayout.ItemTemplate><DataTemplate x:DataType="vm:SimulationRow"><Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="10"><Label Text="{Binding Score, StringFormat='{0}%'}" Style="{StaticResource TitleMediumStyle}" /><Label Grid.Column="1" Text="{Binding Errors}" Style="{StaticResource BodySmallStyle}" MaxLines="2" /><Label Grid.Column="2" Text="{Binding DateText}" Style="{StaticResource LabelSmallStyle}" /></Grid></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout>
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="8"><Label Text="Errores frecuentes" Style="{StaticResource TitleLargeStyle}" /><VerticalStackLayout BindableLayout.ItemsSource="{Binding FrequentErrors}" Spacing="6"><BindableLayout.ItemTemplate><DataTemplate x:DataType="x:String"><Label Text="{Binding ., StringFormat='• {0}'}" Style="{StaticResource BodyMediumStyle}" /></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout></VerticalStackLayout>
+                <Button Text="Pedir ayuda sobre este examen" Command="{Binding AskForHelpCommand}" Style="{StaticResource PSButtonSecondaryStyle}" />
+            </VerticalStackLayout>
+        </ScrollView>
+        <common:PSEmptyState IsVisible="{Binding IsEmpty}" Title="Aún no hay exámenes" Message="Crea una actividad de tipo examen y define sus temas como subtareas." />
+        <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Preparando cobertura…" VerticalOptions="Start" />
+        <common:PSErrorState IsVisible="{Binding HasError}" Title="No pudimos cargar los exámenes" Message="{Binding ErrorMessage}" RetryCommand="{Binding LoadCommand}" />
+    </Grid>
+</ContentPage>

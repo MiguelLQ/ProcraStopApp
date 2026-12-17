@@ -30,6 +30,10 @@ namespace ProcraStop.Application.Tasks.DTOs
         public string? FirstStep { get; init; }
         public DateTime? PlannedReviewDate { get; init; }
         public DateTime? ReviewedAtUtc { get; init; }
+        public string TagsText { get; init; } = string.Empty;
+        public IReadOnlyList<string> Tags => string.IsNullOrWhiteSpace(TagsText)
+            ? []
+            : TagsText.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
       
     }

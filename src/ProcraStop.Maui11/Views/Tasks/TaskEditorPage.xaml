@@ -150,6 +150,44 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="12">
+                        <Label Text="Etiquetas" Style="{StaticResource TitleMediumStyle}" />
+                        <Label Text="Agrupa tus actividades con hasta 6 etiquetas."
+                               Style="{StaticResource BodySmallStyle}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Border Grid.Column="0" Style="{StaticResource PSInputFrameStyle}">
+                                <Entry Text="{Binding NewTagText, Mode=TwoWay}"
+                                       Placeholder="Ej. urgente, biblioteca"
+                                       ReturnType="Done"
+                                       ReturnCommand="{Binding AddTagCommand}"
+                                       Style="{StaticResource PSInputStyle}" />
+                            </Border>
+                            <Button Grid.Column="1" Text="Añadir"
+                                    Command="{Binding AddTagCommand}"
+                                    Style="{StaticResource PSButtonSecondaryStyle}" />
+                        </Grid>
+                        <FlexLayout BindableLayout.ItemsSource="{Binding Tags}"
+                                    Direction="Row" Wrap="Wrap" JustifyContent="Start">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TaskTagDraft">
+                                    <Border Style="{StaticResource PSBadgePrimaryStyle}"
+                                            Margin="0,0,8,8"
+                                            MinimumHeightRequest="40"
+                                            SemanticProperties.Description="{Binding Name, StringFormat='Quitar etiqueta {0}'}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.RemoveTagCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Label Text="{Binding Name, StringFormat='#{0}  ×'}"
+                                               Style="{StaticResource LabelMediumStyle}"
+                                               TextColor="{AppThemeBinding Light={StaticResource OnPrimaryContainerLight}, Dark={StaticResource OnPrimaryContainerDark}}" />
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="12">
                         <Label Text="{Binding SubtasksTitle}" Style="{StaticResource TitleMediumStyle}" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <Border Grid.Column="0" Style="{StaticResource PSInputFrameStyle}">
@@ -179,6 +217,15 @@
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
+
+                    <Button Text="Preparar examen" IsVisible="{Binding CanOpenExamPreparation}" Command="{Binding OpenExamPreparationCommand}" Style="{StaticResource PSButtonSecondaryStyle}" />
+                    <Button Text="Solicitar ayuda académica" IsVisible="{Binding IsEditMode}" Command="{Binding OpenAcademicHelpCommand}" Style="{StaticResource PSButtonSecondaryStyle}" />
+                    <Button Text="Archivar actividad"
+                            IsVisible="{Binding IsEditMode}"
+                            Command="{Binding ArchiveCommand}"
+                            Style="{StaticResource PSButtonTextStyle}"
+                            TextColor="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}"
+                            SemanticProperties.Description="Archivar esta actividad sin eliminar sus datos" />
                 </VerticalStackLayout>
 
                 <Border IsVisible="{Binding HasError}"

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Collaboration"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             x:Class="ProcraStop.Maui11.Views.Collaboration.CollaborativeProjectsPage"
+             x:DataType="vm:CollaborativeProjectsViewModel" x:Name="PageRoot"
+             Title="Proyectos colaborativos" Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource SpacingM}">
+        <Grid Margin="20,4,20,0" ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+            <VerticalStackLayout Spacing="{StaticResource SpacingXS}">
+                <Label Text="Proyectos colaborativos" Style="{StaticResource HeadlineLargeStyle}" SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="Organiza equipos, responsables y entregables." Style="{StaticResource BodySmallStyle}" />
+            </VerticalStackLayout>
+            <Button Grid.Column="1" Text="Nuevo" Command="{Binding OpenProjectFormCommand}" Style="{StaticResource PSButtonTextStyle}" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="20,0,20,24">
+            <RefreshView IsVisible="{Binding HasProjects}" IsRefreshing="{Binding IsRefreshing, Mode=OneWay}" Command="{Binding RefreshCommand}">
+                <ScrollView><VerticalStackLayout Spacing="{StaticResource SpacingXL}">
+                    <ScrollView Orientation="Horizontal" HeightRequest="126" HorizontalScrollBarVisibility="Never"><HorizontalStackLayout BindableLayout.ItemsSource="{Binding Projects}">
+                        <BindableLayout.ItemTemplate><DataTemplate x:DataType="vm:CollaborativeProjectCard">
+                            <Border Style="{StaticResource PSCardStyle}" WidthRequest="260" Margin="0,0,12,0">
+                                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectProjectCommand}" CommandParameter="{Binding .}" /></Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="{StaticResource SpacingS}"><Label Text="{Binding Name}" Style="{StaticResource TitleMediumStyle}" MaxLines="1" LineBreakMode="TailTruncation" /><Label Text="{Binding Meta}" Style="{StaticResource BodySmallStyle}" /><ProgressBar Progress="{Binding Progress}" HeightRequest="8" /></VerticalStackLayout>
+                            </Border>
+                        </DataTemplate></BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout></ScrollView>
+
+                    <VerticalStackLayout IsVisible="{Binding HasSelectedProject}" Spacing="{StaticResource SpacingXL}">
+                        <Border Style="{StaticResource PSCardHeroStyle}"><VerticalStackLayout Spacing="{StaticResource SpacingS}">
+                            <Label Text="{Binding SelectedProjectName}" Style="{StaticResource TitleLargeStyle}" />
+                            <Label Text="{Binding SelectedProjectObjective}" Style="{StaticResource BodyMediumStyle}" />
+                            <ProgressBar Progress="{Binding SelectedProgress}" HeightRequest="8" />
+                            <Label Text="{Binding SelectedProjectProgress}" Style="{StaticResource LabelMediumStyle}" />
+                        </VerticalStackLayout></Border>
+
+                        <VerticalStackLayout Spacing="{StaticResource SpacingM}">
+                            <Label Text="Equipo de trabajo" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Participants}" Spacing="{StaticResource SpacingXS}"><BindableLayout.ItemTemplate><DataTemplate x:DataType="vm:ParticipantRow"><Grid ColumnDefinitions="48,*,Auto" Padding="0,6"><Border WidthRequest="40" HeightRequest="40" Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 20" BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}"><Label Text="{Binding Initial}" Style="{StaticResource TitleMediumStyle}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" /></Border><Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource BodyLargeStyle}" VerticalTextAlignment="Center" /><Label Grid.Column="2" Text="{Binding Role}" Style="{StaticResource LabelMediumStyle}" VerticalTextAlignment="Center" /></Grid></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource SpacingM}"><Entry Text="{Binding ParticipantName}" Placeholder="Nombre del integrante" MaxLength="120" /><Picker Grid.Column="1" ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole}" Title="Rol" /></Grid>
+                            <Button Text="Agregar integrante" Command="{Binding AddParticipantCommand}" Style="{StaticResource PSButtonSecondaryStyle}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="{StaticResource SpacingM}">
+                            <Label Text="Responsabilidades" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Assignments}" Spacing="{StaticResource SpacingS}"><BindableLayout.ItemTemplate><DataTemplate x:DataType="vm:AssignmentRow"><Border Style="{StaticResource PSCardStyle}"><Grid ColumnDefinitions="*,48" ColumnSpacing="12"><VerticalStackLayout Spacing="4"><Label Text="{Binding TaskTitle}" Style="{StaticResource TitleMediumStyle}" /><Label Text="{Binding Responsible}" Style="{StaticResource BodySmallStyle}" /><Label Text="{Binding StatusText}" Style="{StaticResource LabelMediumStyle}" /></VerticalStackLayout><Border Grid.Column="1" WidthRequest="44" HeightRequest="44" Padding="0" StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}" StrokeShape="RoundRectangle 22" SemanticProperties.Description="Cambiar estado de la asignación"><Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ToggleAssignmentCommand}" CommandParameter="{Binding .}" /></Border.GestureRecognizers><Label Text="{x:Static fonts:FluentUI.checkmark_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" /></Border></Grid></Border></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout>
+                            <Picker ItemsSource="{Binding TaskOptions}" ItemDisplayBinding="{Binding Title}" SelectedItem="{Binding SelectedTask}" Title="Actividad existente" />
+                            <Picker ItemsSource="{Binding ParticipantOptions}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedParticipant}" Title="Responsable" />
+                            <Button Text="Asignar actividad" Command="{Binding AssignTaskCommand}" Style="{StaticResource PSButtonPrimaryStyle}" />
+                        </VerticalStackLayout>
+                        <Label Text="{Binding Feedback}" Style="{StaticResource BodySmallStyle}" />
+                        <Button Text="Archivar proyecto" Command="{Binding ArchiveProjectCommand}" Style="{StaticResource PSButtonTextStyle}" TextColor="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout></ScrollView>
+            </RefreshView>
+            <common:PSEmptyState IsVisible="{Binding IsEmpty}" Glyph="{x:Static fonts:FluentUI.people_team_24_regular}" Title="Crea tu primer proyecto colaborativo" Message="Organiza al equipo y reparte actividades con claridad." ActionText="Nuevo proyecto" Command="{Binding OpenProjectFormCommand}" />
+            <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Cargando proyectos…" VerticalOptions="Start" />
+            <common:PSErrorState IsVisible="{Binding HasError}" Title="No pudimos cargar los proyectos" Message="{Binding ErrorMessage}" RetryCommand="{Binding LoadCommand}" />
+        </Grid>
+
+        <Grid Grid.RowSpan="2" IsVisible="{Binding IsProjectFormOpen}" Padding="20,12,20,24" RowDefinitions="Auto,*,Auto" ZIndex="10" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+            <Grid ColumnDefinitions="48,*,48"><Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent" SemanticProperties.Description="Cerrar"><Border.GestureRecognizers><TapGestureRecognizer Command="{Binding CloseProjectFormCommand}" /></Border.GestureRecognizers><Label Text="{x:Static fonts:FluentUI.dismiss_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" /></Border><Label Grid.Column="1" Text="Nuevo proyecto" Style="{StaticResource TitleLargeStyle}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" /></Grid>
+            <ScrollView Grid.Row="1"><VerticalStackLayout Padding="0,16" Spacing="{StaticResource SpacingL}"><Label Text="Define el trabajo compartido" Style="{StaticResource HeadlineSmallStyle}" /><Entry Text="{Binding ProjectName}" Placeholder="Nombre del proyecto" MaxLength="160" /><Editor Text="{Binding ProjectObjective}" Placeholder="Objetivo y resultado esperado" MaxLength="1000" AutoSize="TextChanges" MinimumHeightRequest="100" /><Grid ColumnDefinitions="*,Auto"><Label Text="Tiene fecha de entrega" Style="{StaticResource LabelLargeStyle}" VerticalTextAlignment="Center" /><Switch Grid.Column="1" IsToggled="{Binding HasProjectDueDate}" /></Grid><DatePicker IsVisible="{Binding HasProjectDueDate}" Date="{Binding ProjectDueDate}" MinimumDate="{x:Static sys:DateTime.Today}" /><Label Text="{Binding Feedback}" Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout></ScrollView>
+            <Button Grid.Row="2" Text="Crear proyecto colaborativo" Command="{Binding CreateProjectCommand}" Style="{StaticResource PSButtonPrimaryStyle}" />
+        </Grid>
+    </Grid>
+</ContentPage>

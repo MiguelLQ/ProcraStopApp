@@ -3,18 +3,21 @@ using Android.Content;
 using Android.OS;
 using ProcraStop.Application.Notifications;
 using ProcraStop.Application.Tasks.Abstractions;
+using ProcraStop.Application.StudyTechniques.Abstractions;
 using ProcraStop.Domain.Tasks.Enums;
 using AndroidApp = Android.App.Application;
 
 namespace ProcraStop.Maui11.Platforms.Android.Services;
 
-public sealed class AndroidTaskReminderService : ITaskReminderService
+public sealed class AndroidTaskReminderService : ITaskReminderService, IAcademicHelpReminderService
 {
     internal const string DueKind = "DueReminder";
     internal const string StartKind = "StartReminder";
     internal const string DueChannelId = "task_due_reminders_v3";
     internal const string StartChannelId = "task_start_reminders_v3";
     internal const string SummaryChannelId = "task_summary_v1";
+    internal const string AcademicHelpKind = "AcademicHelp";
+    internal const string AcademicHelpChannelId = "academic_help_v1";
     private const string AlarmAction = "com.companyname.procrastop.maui11.TASK_REMINDER";
 
     private readonly IReminderScheduleRepository _schedules;
@@ -39,6 +42,13 @@ public sealed class AndroidTaskReminderService : ITaskReminderService
     public Task ScheduleStartReminderAsync(Guid taskId, string title, string? description,
         DateTime plannedStartDate, TaskPriority priority, CancellationToken cancellationToken = default) =>
         ScheduleAsync(taskId, StartKind, title, description, plannedStartDate, null, priority, cancellationToken);
+
+    Task IAcademicHelpReminderService.ScheduleAsync(Guid requestId, string topic, DateTime reminderAtUtc, CancellationToken ct) =>
+        ScheduleAsync(requestId, AcademicHelpKind, $"Consulta pendiente: {topic}",
+            "Retoma esta duda y registra su respuesta.", reminderAtUtc, null, TaskPriority.Medium, ct);
+
+    Task IAcademicHelpReminderService.CancelAsync(Guid requestId, CancellationToken ct) =>
+        CancelAsync(requestId, AcademicHelpKind, ct);
 
     private async Task ScheduleAsync(Guid taskId, string kind, string title, string? description,
         DateTime scheduledFor, DateTime? dueDate, TaskPriority priority, CancellationToken ct)
@@ -150,15 +160,16 @@ public sealed class AndroidTaskReminderService : ITaskReminderService
         var manager = (NotificationManager?)Context.GetSystemService(Context.NotificationService);
         if (manager is null) return;
         var isStart = kind == StartKind;
-        var channel = isStart ? StartChannelId : DueChannelId;
+        var isHelp = kind == AcademicHelpKind;
+        var channel = isHelp ? AcademicHelpChannelId : isStart ? StartChannelId : DueChannelId;
         var builder = Build.VERSION.SdkInt >= BuildVersionCodes.O
             ? new Notification.Builder(Context, channel)
             : new Notification.Builder(Context);
         builder.SetSmallIcon(Resource.Drawable.ic_task_reminder)
-            .SetContentTitle(isStart ? $"🚀 ¿Empezamos? {schedule.Title}" : $"⏰ {schedule.Title}")
+            .SetContentTitle(isHelp ? $"💬 {schedule.Title}" : isStart ? $"🚀 ¿Empezamos? {schedule.Title}" : $"⏰ {schedule.Title}")
             .SetContentText(BuildBody(schedule, isStart))
             .SetAutoCancel(true)
-            .SetContentIntent(OpenTaskIntent(taskId))
+            .SetContentIntent(isHelp ? OpenAcademicHelpIntent(taskId) : OpenTaskIntent(taskId))
             .SetCategory(Notification.CategoryReminder)
             .SetVisibility(NotificationVisibility.Public)
             .SetPriority((int)NotificationPriority.High);
@@ -222,12 +233,21 @@ public sealed class AndroidTaskReminderService : ITaskReminderService
             PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
     }
 
+    private static PendingIntent OpenAcademicHelpIntent(Guid requestId)
+    {
+        var intent = new Intent(Context, typeof(MainActivity));
+        intent.SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
+        intent.SetData(global::Android.Net.Uri.Parse($"procrastop://academic-help/{requestId:D}"));
+        return PendingIntent.GetActivity(Context, 2, intent,
+            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
+    }
+
     private static string BuildBody(ReminderSchedule x, bool start) => start
         ? x.Description ?? "Llegó tu fecha de inicio. Da el primer paso."
         : x.DueDateUtc.HasValue ? $"Vence: {x.DueDateUtc.Value.ToLocalTime():dd/MM HH:mm}"
         : x.Description ?? "Tienes una tarea pendiente.";
 
-    private static int NotificationId(string kind) => kind == StartKind ? 1 : 0;
+    private static int NotificationId(string kind) => kind == AcademicHelpKind ? 2 : kind == StartKind ? 1 : 0;
     private static DateTimeOffset ToUtc(DateTime value) => value.Kind switch
     {
         DateTimeKind.Utc => new DateTimeOffset(value),

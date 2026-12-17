@@ -34,6 +34,9 @@ namespace ProcraStop.Infrastructure.DBContext
             var legacyDatabase = await TableExistsAsync(db, "Tasks", ct);
             var appliedMigrations = (await db.Database.GetAppliedMigrationsAsync(ct)).ToHashSet();
 
+            if (legacyDatabase)
+                await EnsureAcademicHelpTableAsync(db, ct);
+
             // Una instalación anterior no tiene historial EF. Se completa una sola vez
             // con los upgrades heredados y se marca el baseline; las siguientes versiones
             // se aplican exclusivamente mediante migraciones.
@@ -154,6 +157,33 @@ namespace ProcraStop.Infrastructure.DBContext
                 );
                 CREATE INDEX IF NOT EXISTS "IX_ExamSimulations_ExamTaskId_TakenAtUtc"
                     ON "ExamSimulations" ("ExamTaskId", "TakenAtUtc");
+                """, ct);
+        }
+
+        private static async Task EnsureAcademicHelpTableAsync(AppDbContext db, CancellationToken ct)
+        {
+            if (await TableExistsAsync(db, "AcademicHelpRequests", ct))
+                return;
+
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE IF NOT EXISTS "AcademicHelpRequests" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_AcademicHelpRequests" PRIMARY KEY,
+                    "TaskId" TEXT NULL,
+                    "CourseId" TEXT NULL,
+                    "Topic" TEXT NOT NULL,
+                    "Question" TEXT NOT NULL,
+                    "Channel" INTEGER NOT NULL,
+                    "ContactName" TEXT NULL,
+                    "Status" INTEGER NOT NULL,
+                    "CreatedAtUtc" TEXT NOT NULL,
+                    "RequestedAtUtc" TEXT NULL,
+                    "ResolvedAtUtc" TEXT NULL
+                );
+                CREATE INDEX IF NOT EXISTS "IX_AcademicHelpRequests_Status_CreatedAtUtc"
+                    ON "AcademicHelpRequests" ("Status", "CreatedAtUtc");
+                CREATE INDEX IF NOT EXISTS "IX_AcademicHelpRequests_TaskId"
+                    ON "AcademicHelpRequests" ("TaskId");
                 """, ct);
         }
 

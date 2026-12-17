@@ -4,14 +4,17 @@ namespace ProcraStop.Maui11.Navigation;
 
 /// <summary>
 /// Compuerta de navegación Shell (patrón probado en la app .NET 10):
-/// serializa navegaciones con un semáforo global y DESCARTA peticiones
-/// concurrentes (doble toque) en vez de encolarlas — dos GoToAsync
-/// simultáneos dejan el pipeline de Shell en estado irrecuperable.
+/// serializa navegaciones con una lease global y DESCARTA peticiones
+/// concurrentes (doble toque) en vez de encolarlas. La lease puede
+/// recuperarse tras una pausa de Android sin liberar una navegación nueva.
 /// Skill procra-uiux → shell-navigation.md §3.
 /// </summary>
 public static class ShellNavigation
 {
-    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static readonly TimeSpan StaleNavigationThreshold = TimeSpan.FromSeconds(8);
+    private static long _nextLease;
+    private static long _activeLease;
+    private static long _navigationStartedAt;
 
     /// <summary>
     /// Navega a la ruta indicada. Devuelve false si la petición fue
@@ -19,8 +22,8 @@ public static class ShellNavigation
     /// </summary>
     public static async Task<bool> GoToAsync(string route, bool animate = true)
     {
-        // Descarta en vez de encolar: la primera navegación gana.
-        if (!await Gate.WaitAsync(0))
+        var lease = TryAcquireLease();
+        if (lease == 0)
         {
             Trace.WriteLine($"[PS-NAV] omitido (navegación en curso): {route}");
             return false;
@@ -43,8 +46,42 @@ public static class ShellNavigation
         }
         finally
         {
-            Gate.Release();
+            Interlocked.CompareExchange(ref _activeLease, 0, lease);
         }
+    }
+
+    public static void RecoverAfterResume()
+    {
+        Interlocked.Exchange(ref _activeLease, 0);
+        Interlocked.Exchange(ref _navigationStartedAt, 0);
+        Trace.WriteLine("[PS-NAV] compuerta recuperada tras reanudar");
+    }
+
+    private static long TryAcquireLease()
+    {
+        var lease = Interlocked.Increment(ref _nextLease);
+        if (Interlocked.CompareExchange(ref _activeLease, lease, 0) == 0)
+        {
+            Interlocked.Exchange(ref _navigationStartedAt, Environment.TickCount64);
+            return lease;
+        }
+
+        var startedAt = Interlocked.Read(ref _navigationStartedAt);
+        var elapsed = Environment.TickCount64 - startedAt;
+        if (startedAt <= 0 || elapsed < StaleNavigationThreshold.TotalMilliseconds)
+            return 0;
+
+        var staleLease = Interlocked.Read(ref _activeLease);
+        if (Interlocked.CompareExchange(ref _activeLease, 0, staleLease) != staleLease)
+            return 0;
+
+        lease = Interlocked.Increment(ref _nextLease);
+        if (Interlocked.CompareExchange(ref _activeLease, lease, 0) != 0)
+            return 0;
+
+        Interlocked.Exchange(ref _navigationStartedAt, Environment.TickCount64);
+        Trace.WriteLine("[PS-NAV] compuerta obsoleta recuperada");
+        return lease;
     }
 
     /// <summary>

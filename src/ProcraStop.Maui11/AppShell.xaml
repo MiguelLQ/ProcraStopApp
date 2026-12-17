@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Navegación ProcraStop (skill procra-uiux → references/shell-navigation.md):
-     · Sección única con 4 Tabs (Inicio/Dashboard · Tareas · Hábitos ·
-       Ajustes): barra inferior siempre visible y los MISMOS tabs listados
-       en el sidebar (FlyoutDisplayOptions=AsMultipleItems).
-     · Rutas únicas: solo ShellContent (jamás duplicadas). -->
 <Shell x:Class="ProcraStop.Maui11.AppShell"
        xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -13,6 +8,10 @@
        xmlns:habits="clr-namespace:ProcraStop.Maui11.Views.Habits"
        xmlns:settings="clr-namespace:ProcraStop.Maui11.Views.Settings"
        xmlns:ds="clr-namespace:ProcraStop.Maui11.Views.DesignSystem"
+       xmlns:academic="clr-namespace:ProcraStop.Maui11.Views.Academic"
+       xmlns:study="clr-namespace:ProcraStop.Maui11.Views.StudyTechniques"
+       xmlns:collaboration="clr-namespace:ProcraStop.Maui11.Views.Collaboration"
+       xmlns:usage="clr-namespace:ProcraStop.Maui11.Views.AppUsage"
        Title="ProcraStop"
        FlyoutBehavior="Flyout"
        FlyoutIsPresented="False"
@@ -22,68 +21,33 @@
 
     <Shell.Resources>
         <ResourceDictionary>
-            <!-- Iconos FluentUI (glyphs verificados en Resources/Fonts/FluentUI.cs) -->
-            <FontImageSource x:Key="IconDashboard"
-                             FontFamily="FluentUI"
-                             Glyph="{x:Static fonts:FluentUI.home_24_regular}"
-                             Size="24"
-                             Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
-            <FontImageSource x:Key="IconTasks"
-                             FontFamily="FluentUI"
-                             Glyph="{x:Static fonts:FluentUI.task_list_ltr_24_regular}"
-                             Size="24"
-                             Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
-            <FontImageSource x:Key="IconHabits"
-                             FontFamily="FluentUI"
-                             Glyph="{x:Static fonts:FluentUI.arrow_repeat_all_24_regular}"
-                             Size="24"
-                             Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
-            <FontImageSource x:Key="IconSettings"
-                             FontFamily="FluentUI"
-                             Glyph="{x:Static fonts:FluentUI.settings_24_regular}"
-                             Size="24"
-                             Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
-            <FontImageSource x:Key="IconDesign"
-                             FontFamily="FluentUI"
-                             Glyph="{x:Static fonts:FluentUI.paint_brush_24_regular}"
-                             Size="24"
-                             Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconDashboard" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.home_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconTasks" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.task_list_ltr_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconHabits" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.arrow_repeat_all_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconSettings" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.settings_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconAcademic" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.calendar_agenda_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconStudy" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.person_support_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconCollaboration" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.people_team_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconUsage" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.data_bar_vertical_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
+            <FontImageSource x:Key="IconDesign" FontFamily="FluentUI" Glyph="{x:Static fonts:FluentUI.paint_brush_24_regular}" Size="24" Color="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" />
         </ResourceDictionary>
     </Shell.Resources>
 
-    <!-- ===== Sidebar: identidad de marca ===== -->
     <Shell.FlyoutHeader>
-        <VerticalStackLayout Padding="20,32,20,10"
-                             Spacing="{StaticResource SpacingXL}">
-            <Border WidthRequest="58"
-                    HeightRequest="58"
-                    HorizontalOptions="Start"
-                    Padding="0" StrokeThickness="0"
-                    BackgroundColor="{StaticResource PrimaryLight}">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="10" />
-                </Border.StrokeShape>
-                <Label Text="P"
-                       FontFamily="MontserratSemiBold"
-                       FontSize="40"
-                       TextColor="{AppThemeBinding Light={StaticResource SurfaceContainerLight}, Dark={StaticResource SurfaceContainerDark}}"
-                       HorizontalTextAlignment="Center"
-                       VerticalTextAlignment="Center" />
+        <VerticalStackLayout Padding="20,32,20,12" Spacing="16">
+            <Border WidthRequest="58" HeightRequest="58" HorizontalOptions="Start" Padding="0" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}">
+                <Label Text="P" FontFamily="MontserratSemiBold" FontSize="40" TextColor="{StaticResource OnPrimary}"
+                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
             </Border>
-            <VerticalStackLayout Spacing="{StaticResource SpacingXS}">
-                <Label Text="ProcraStop"
-                       Style="{StaticResource DisplayLargeStyle}"
-                       SemanticProperties.HeadingLevel="Level1" />
-                <Label Text="Enfócate. Avanza. A tu ritmo."
-                       Style="{StaticResource BodyLargeStyle}"
-                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+            <VerticalStackLayout Spacing="4">
+                <Label Text="ProcraStop" Style="{StaticResource HeadlineLargeStyle}" SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="Enfócate. Avanza. A tu ritmo." Style="{StaticResource BodySmallStyle}" />
             </VerticalStackLayout>
         </VerticalStackLayout>
     </Shell.FlyoutHeader>
 
-    <!-- Plantilla de items del sidebar: Shell expone Title y FlyoutIcon en
-         este BindingContext. Usar FlyoutIcon (no Icon) evita filas vacías
-         para ShellContent que solo participa en el flyout. -->
     <Shell.ItemTemplate>
         <DataTemplate>
             <Grid HeightRequest="45"
@@ -123,52 +87,45 @@
         </DataTemplate>
     </Shell.ItemTemplate>
 
-    <!-- ===== Sidebar: footer ===== -->
     <Shell.FlyoutFooter>
-        <Label Text="ProcraStop · v1.0 (Maui11)"
-               FontFamily="ManropeRegular" FontSize="11"
-               TextColor="{AppThemeBinding Light={StaticResource TextDisabledLight}, Dark={StaticResource TextDisabledDark}}"
-               Margin="20,0,20,24" />
+        <Label Text="ProcraStop · .NET MAUI 11" Style="{StaticResource LabelSmallStyle}" Margin="20,0,20,24" />
     </Shell.FlyoutFooter>
 
-    <!-- ===== Secciones: TabBar de 4 tabs (restaurado).
-         Sidebar: SOLO Ajustes es visible en el Flyout; las demás secciones
-         ocultan su entrada del menú lateral con Shell.FlyoutItemIsVisible
-         pero conservan su tab en el TabBar inferior. ===== -->
-    <!-- ===== TabBar inferior explícito: Inicio/Dashboard · Tareas · Hábitos ·
-         Ajustes (barra siempre visible en Android). FlyoutDisplayOptions=
-         AsMultipleItems: cada Tab aparece TAMBIÉN como item del sidebar,
-         apuntando a la MISMA sección — el sidebar lista todos los menús
-         principales y Ajustes ya no es "otra pantalla aparte" (es el tab). -->
-    <!-- ===== Sección única: los 4 Tabs alimentan la barra inferior Y el
-         sidebar (FlyoutDisplayOptions=AsMultipleItems es el patrón Shell
-         para tabs en ambos sitios). Cada entrada del sidebar navega a su
-         tab — Ajustes no es "otra pantalla aparte". ===== -->
     <FlyoutItem FlyoutDisplayOptions="AsMultipleItems">
-        <Tab Title="Inicio"
-             Icon="{StaticResource IconDashboard}"
-             FlyoutIcon="{StaticResource IconDashboard}">
+        <Tab Title="Inicio" Icon="{StaticResource IconDashboard}" FlyoutIcon="{StaticResource IconDashboard}">
             <ShellContent ContentTemplate="{DataTemplate dashboard:DashboardPage}" Route="DashboardPage" />
         </Tab>
-        <Tab Title="Tareas"
-             Icon="{StaticResource IconTasks}"
-             FlyoutIcon="{StaticResource IconTasks}">
+        <Tab Title="Tareas" Icon="{StaticResource IconTasks}" FlyoutIcon="{StaticResource IconTasks}" Shell.FlyoutItemIsVisible="False">
             <ShellContent ContentTemplate="{DataTemplate tasks:TasksPage}" Route="TasksPage" />
         </Tab>
-        <Tab Title="Hábitos"
-             Icon="{StaticResource IconHabits}"
-             FlyoutIcon="{StaticResource IconHabits}">
+        <Tab Title="Hábitos" Icon="{StaticResource IconHabits}" FlyoutIcon="{StaticResource IconHabits}" Shell.FlyoutItemIsVisible="False">
             <ShellContent ContentTemplate="{DataTemplate habits:HabitsPage}" Route="HabitsPage" />
         </Tab>
-        <Tab Title="Ajustes"
-             Icon="{StaticResource IconSettings}"
-             FlyoutIcon="{StaticResource IconSettings}">
+        <Tab Title="Ajustes" Icon="{StaticResource IconSettings}" FlyoutIcon="{StaticResource IconSettings}">
             <ShellContent ContentTemplate="{DataTemplate settings:SettingsPage}" Route="SettingsPage" />
         </Tab>
     </FlyoutItem>
 
-    <!-- ===== Galería del Design System (solo sidebar, sin tab inferior):
-         entrada adicional del Flyout que no participa del TabBar. ===== -->
+    <FlyoutItem Title="Cursos y horarios" Icon="{StaticResource IconAcademic}" Shell.TabBarIsVisible="False">
+        <ShellContent Title="Cursos y horarios" FlyoutIcon="{StaticResource IconAcademic}"
+                      ContentTemplate="{DataTemplate academic:AcademicPage}" Route="AcademicMenuPage" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Ayuda académica" Icon="{StaticResource IconStudy}" Shell.TabBarIsVisible="False">
+        <ShellContent Title="Ayuda académica" FlyoutIcon="{StaticResource IconStudy}"
+                      ContentTemplate="{DataTemplate study:StudyToolsPage}" Route="StudyToolsMenuPage" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Proyectos colaborativos" Icon="{StaticResource IconCollaboration}" Shell.TabBarIsVisible="False">
+        <ShellContent Title="Proyectos colaborativos" FlyoutIcon="{StaticResource IconCollaboration}"
+                      ContentTemplate="{DataTemplate collaboration:CollaborativeProjectsPage}" Route="CollaborativeProjectsPage" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Bienestar digital" Icon="{StaticResource IconUsage}" Shell.TabBarIsVisible="False">
+        <ShellContent Title="Bienestar digital" FlyoutIcon="{StaticResource IconUsage}"
+                      ContentTemplate="{DataTemplate usage:AppUsagePage}" Route="AppUsagePage" />
+    </FlyoutItem>
+
     <FlyoutItem Title="Componentes"
                 FlyoutDisplayOptions="AsMultipleItems"
                 Shell.TabBarIsVisible="False">

@@ -45,6 +45,7 @@ namespace ProcraStop.Infraestructure.Tasks.Services
                     FirstStep = t.FirstStep,
                     PlannedReviewDate = t.PlannedReviewDate,
                     ReviewedAtUtc = t.ReviewedAtUtc,
+                    TagsText = t.TagsText,
 
                     CourseId = t.CourseId,
 
@@ -115,6 +116,7 @@ namespace ProcraStop.Infraestructure.Tasks.Services
                     ActivityType = (AcademicActivityType)t.ActivityType,
                     PlannedStartDate = t.PlannedStartDate,
                     StartedAtUtc = t.StartedAtUtc,
+                    TagsText = t.TagsText,
 
                     IsOverdue =
                         t.DueDate.HasValue &&
@@ -202,6 +204,7 @@ namespace ProcraStop.Infraestructure.Tasks.Services
                     ActivityType = (AcademicActivityType)t.ActivityType,
                     PlannedStartDate = t.PlannedStartDate,
                     StartedAtUtc = t.StartedAtUtc,
+                    TagsText = t.TagsText,
 
                     IsOverdue =
                         t.DueDate.HasValue &&

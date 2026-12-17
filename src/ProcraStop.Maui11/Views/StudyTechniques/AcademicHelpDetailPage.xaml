@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.StudyTechniques"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             x:Class="ProcraStop.Maui11.Views.StudyTechniques.AcademicHelpDetailPage"
+             x:DataType="vm:AcademicHelpDetailViewModel"
+             x:Name="PageRoot"
+             Title="Detalle de consulta"
+             Shell.TabBarIsVisible="False">
+    <Grid Margin="20,12,20,20">
+        <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Cargando consulta…" VerticalOptions="Start" />
+        <common:PSErrorState IsVisible="{Binding HasError}" Title="No pudimos abrir la consulta"
+                             Message="{Binding ErrorMessage}" RetryCommand="{Binding LoadCommand}" VerticalOptions="Center" />
+        <ScrollView IsVisible="{Binding HasContent}">
+            <VerticalStackLayout Spacing="20">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding Topic}" Style="{StaticResource HeadlineLargeStyle}" SemanticProperties.HeadingLevel="Level1" />
+                    <Border Style="{StaticResource PSBadgePrimaryStyle}" HorizontalOptions="Start">
+                        <Label Text="{Binding StatusText}" Style="{StaticResource LabelMediumStyle}"
+                               TextColor="{AppThemeBinding Light={StaticResource OnPrimaryContainerLight}, Dark={StaticResource OnPrimaryContainerDark}}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource PSCardStyle}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Pregunta" Style="{StaticResource TitleMediumStyle}" />
+                        <Label Text="{Binding Question}" Style="{StaticResource BodyLargeStyle}" />
+                        <Label Text="{Binding CourseText, StringFormat='Curso · {0}'}" Style="{StaticResource BodySmallStyle}" />
+                        <Label Text="{Binding TaskText, StringFormat='Actividad · {0}'}" Style="{StaticResource BodySmallStyle}" />
+                        <Label Text="{Binding ChannelText, StringFormat='Canal · {0}'}" Style="{StaticResource BodySmallStyle}" />
+                        <Label Text="{Binding ContactText, StringFormat='Contacto · {0}'}" Style="{StaticResource BodySmallStyle}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout IsVisible="{Binding CanScheduleReminder}" Spacing="10">
+                    <Label Text="Próximo seguimiento" Style="{StaticResource TitleLargeStyle}" />
+                    <Label Text="{Binding ReminderText}" Style="{StaticResource BodySmallStyle}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <DatePicker Date="{Binding ReminderDate}" MinimumDate="{x:Static sys:DateTime.Today}" />
+                        <TimePicker Grid.Column="1" Time="{Binding ReminderTime}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Button Text="Programar recordatorio" Command="{Binding ScheduleReminderCommand}" Style="{StaticResource PSButtonSecondaryStyle}" />
+                        <Button Grid.Column="1" Text="Permisos" Command="{Binding OpenNotificationSettingsCommand}" Style="{StaticResource PSButtonTextStyle}" />
+                    </Grid>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Resultado y solución" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" />
+                    <Editor Text="{Binding Response}" Placeholder="Respuesta recibida" MaxLength="2000" AutoSize="TextChanges" MinimumHeightRequest="88" />
+                    <Editor Text="{Binding Solution}" Placeholder="Solución comprobada" MaxLength="2000" AutoSize="TextChanges" MinimumHeightRequest="88" />
+                    <Entry Text="{Binding ResourceUsed}" Placeholder="Recurso utilizado: libro, enlace, tutor…" MaxLength="500" />
+                    <Editor Text="{Binding Notes}" Placeholder="Notas adicionales" MaxLength="2000" AutoSize="TextChanges" MinimumHeightRequest="72" />
+                    <Button Text="Guardar resultado" Command="{Binding SaveOutcomeCommand}" Style="{StaticResource PSButtonPrimaryStyle}" />
+                    <Label Text="{Binding Feedback}" Style="{StaticResource BodySmallStyle}" />
+                </VerticalStackLayout>
+
+                <Label Text="Seguimiento" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Timeline}" Spacing="0">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AcademicHelpTimelineItem">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12" MinimumHeightRequest="64">
+                                <Grid>
+                                    <BoxView WidthRequest="1" HorizontalOptions="Center" VerticalOptions="Fill"
+                                             Color="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}" />
+                                    <Border WidthRequest="12" HeightRequest="12" Padding="0" VerticalOptions="Start" HorizontalOptions="Center"
+                                            StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                                </Grid>
+                                <VerticalStackLayout Grid.Column="1" Spacing="4" Padding="0,0,0,16">
+                                    <Label Text="{Binding Title}" Style="{StaticResource LabelLargeStyle}" />
+                                    <Label Text="{Binding DateText}" Style="{StaticResource LabelSmallStyle}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8">
+                    <Button Text="Reabrir consulta" IsVisible="{Binding CanReopen}" Command="{Binding ReopenCommand}"
+                            Style="{StaticResource PSButtonSecondaryStyle}" />
+                    <Button Text="Cancelar consulta" IsVisible="{Binding CanCancel}" Command="{Binding CancelCommand}"
+                            Style="{StaticResource PSButtonTextStyle}"
+                            TextColor="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}" />
+                    <Button Text="Archivar" IsVisible="{Binding CanArchive}" Command="{Binding ArchiveCommand}"
+                            Style="{StaticResource PSButtonTextStyle}" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

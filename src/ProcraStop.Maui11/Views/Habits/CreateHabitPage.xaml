@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Habits"
+             x:Class="ProcraStop.Maui11.Views.Habits.CreateHabitPage"
+             x:DataType="vm:CreateHabitViewModel"
+             x:Name="PageRoot"
+             Title="Nuevo hábito">
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Margin="20,4,20,32" Spacing="24">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Crea un hábito pequeño"
+                           Style="{StaticResource HeadlineLargeStyle}"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="Primero define qué harás; después elige cuándo."
+                           Style="{StaticResource BodyMediumStyle}" />
+                    <ProgressBar Progress="{Binding StepProgress}"
+                                 HeightRequest="6"
+                                 ProgressColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}"
+                                 BackgroundColor="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout IsVisible="{Binding IsFirstStep}" Spacing="20">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="¿Qué quieres convertir en rutina?" Style="{StaticResource TitleLargeStyle}" />
+                        <Label Text="Nombre" Style="{StaticResource LabelLargeStyle}" />
+                        <Entry Text="{Binding Name, Mode=TwoWay}"
+                               Placeholder="Ej. Leer antes de dormir"
+                               MaxLength="100"
+                               ReturnType="Next"
+                               Style="{StaticResource PSInputStyle}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="¿Cómo quieres registrarlo?" Style="{StaticResource LabelLargeStyle}" />
+                        <Picker ItemsSource="{Binding TrackingOptions}"
+                                ItemDisplayBinding="{Binding Label}"
+                                SelectedItem="{Binding SelectedTracking, Mode=TwoWay}" />
+                        <Label Text="{Binding SelectedTracking.Description}" Style="{StaticResource BodySmallStyle}" />
+                    </VerticalStackLayout>
+
+                    <Grid IsVisible="{Binding IsQuantitative}" ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Meta diaria" Style="{StaticResource LabelLargeStyle}" />
+                            <Entry Text="{Binding TargetValue, Mode=TwoWay}"
+                                   Keyboard="Numeric"
+                                   MaxLength="4"
+                                   Style="{StaticResource PSInputStyle}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="8">
+                            <Label Text="Unidad" Style="{StaticResource LabelLargeStyle}" />
+                            <Picker ItemsSource="{Binding UnitOptions}"
+                                    ItemDisplayBinding="{Binding Label}"
+                                    SelectedItem="{Binding SelectedUnit, Mode=TwoWay}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout IsVisible="{Binding IsSecondStep}" Spacing="20">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="¿Qué días lo harás?" Style="{StaticResource TitleLargeStyle}" />
+                        <Label Text="{Binding SelectedDaysText}" Style="{StaticResource BodySmallStyle}" />
+                    </VerticalStackLayout>
+
+                    <CollectionView ItemsSource="{Binding Days}"
+                                    HeightRequest="52"
+                                    SelectionMode="None"
+                                    HorizontalScrollBarVisibility="Never">
+                        <CollectionView.ItemsLayout>
+                            <GridItemsLayout Orientation="Vertical" Span="7" HorizontalItemSpacing="4" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:HabitDayOption">
+                                <Border x:Name="DayChip"
+                                        HeightRequest="48"
+                                        Padding="4"
+                                        StrokeThickness="1"
+                                        Stroke="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}"
+                                        StrokeShape="RoundRectangle 14"
+                                        BackgroundColor="Transparent"
+                                        SemanticProperties.Description="{Binding Label}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ToggleDayCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Label x:Name="DayLabel" Text="{Binding Label}"
+                                           Style="{StaticResource LabelLargeStyle}"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center" />
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="BackgroundColor">
+                                                <Setter.Value>
+                                                    <AppThemeBinding Light="{StaticResource PrimaryLight}" Dark="{StaticResource PrimaryDark}" />
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Setter Property="StrokeThickness" Value="0" />
+                                            <Setter TargetName="DayLabel" Property="Label.TextColor" Value="{StaticResource OnPrimary}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Border Style="{StaticResource PSCardStyle}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Así quedará" Style="{StaticResource LabelMediumStyle}" />
+                            <Label Text="{Binding PreviewName}" Style="{StaticResource TitleMediumStyle}" />
+                            <Label Text="{Binding PreviewGoal}" Style="{StaticResource BodySmallStyle}" />
+                            <Label Text="{Binding SelectedDaysText}" Style="{StaticResource BodySmallStyle}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <Border IsVisible="{Binding HasError}"
+                        Padding="12,8"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 14"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ErrorContainerLight}, Dark={StaticResource ErrorContainerDark}}">
+                    <Label Text="{Binding ErrorMessage}"
+                           Style="{StaticResource BodySmallStyle}"
+                           TextColor="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}" />
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Border Grid.Row="1"
+                Padding="20,12,20,20"
+                StrokeThickness="0"
+                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceContainerHighLight}, Dark={StaticResource SurfaceContainerHighDark}}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Button Text="Atrás"
+                        IsVisible="{Binding IsSecondStep}"
+                        Command="{Binding PreviousCommand}"
+                        Style="{StaticResource PSButtonTextStyle}" />
+                <Button Grid.Column="1"
+                        Text="Continuar"
+                        IsVisible="{Binding IsFirstStep}"
+                        IsEnabled="{Binding CanContinue}"
+                        Command="{Binding ContinueCommand}"
+                        Style="{StaticResource PSButtonPrimaryStyle}" />
+                <Button Grid.Column="1"
+                        Text="Crear hábito"
+                        IsVisible="{Binding IsSecondStep}"
+                        Command="{Binding SaveCommand}"
+                        Style="{StaticResource PSButtonPrimaryStyle}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                            <Setter Property="IsEnabled" Value="False" />
+                            <Setter Property="Text" Value="Creando…" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>

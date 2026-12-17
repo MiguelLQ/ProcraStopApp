@@ -23,6 +23,8 @@ namespace ProcraStop.Domain.Tasks.Entities
         public string? FirstStep { get; private set; }
         public DateTime? PlannedReviewDate { get; private set; }
         public DateTime? ReviewedAtUtc { get; private set; }
+        private readonly List<string> _tags = [];
+        public IReadOnlyCollection<string> Tags => _tags;
         // 
 
         //NUEVO: Subtasks
@@ -221,6 +223,18 @@ namespace ProcraStop.Domain.Tasks.Entities
 
             EstimatedMinutes = minutes;
         }
+
+        public void SetTags(IEnumerable<string>? tags)
+        {
+            _tags.Clear();
+            if (tags is null) return;
+
+            _tags.AddRange(tags
+                .Select(NormalizeTag)
+                .Where(x => x.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(6));
+        }
         // Permite cargar las subtareas desde la persistencia, manteniendo la encapsulación
         internal void LoadSubtasks(List<Subtask> subtasks)
         {
@@ -247,7 +261,8 @@ namespace ProcraStop.Domain.Tasks.Entities
             DateTime? startedAtUtc = null,
             string? firstStep = null,
             DateTime? plannedReviewDate = null,
-            DateTime? reviewedAtUtc = null)
+            DateTime? reviewedAtUtc = null,
+            IEnumerable<string>? tags = null)
         {
             var task = new StudyTask
             {
@@ -272,6 +287,7 @@ namespace ProcraStop.Domain.Tasks.Entities
             };
 
             task.LoadSubtasks(subtasks);
+            task.SetTags(tags);
 
             return task;
         }
@@ -334,7 +350,8 @@ namespace ProcraStop.Domain.Tasks.Entities
     AcademicActivityType activityType = AcademicActivityType.Task,
     DateTime? plannedStartDate = null,
     string? firstStep = null,
-    DateTime? plannedReviewDate = null)
+    DateTime? plannedReviewDate = null,
+    IEnumerable<string>? tags = null)
         {
             Title = title;
             Description = description;
@@ -379,6 +396,7 @@ namespace ProcraStop.Domain.Tasks.Entities
 
             UpdateStatusBasedOnSubtasks();
             SetAcademicPlan(activityType, plannedStartDate, firstStep, plannedReviewDate);
+            SetTags(tags);
         }
         // =========================
         // logica de dificultad
@@ -409,6 +427,12 @@ namespace ProcraStop.Domain.Tasks.Entities
         {
             if (plannedDate.HasValue && DueDate.HasValue && plannedDate.Value.Date > DueDate.Value.Date)
                 throw new InvalidOperationException("La fecha del hito no puede ser posterior a la actividad.");
+        }
+
+        private static string NormalizeTag(string? value)
+        {
+            var normalized = (value ?? string.Empty).Trim().TrimStart('#').Replace("|", string.Empty);
+            return normalized.Length <= 24 ? normalized : normalized[..24];
         }
     }
 }

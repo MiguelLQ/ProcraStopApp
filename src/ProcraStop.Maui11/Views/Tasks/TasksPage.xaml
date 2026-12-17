@@ -2,86 +2,320 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Tasks"
-             xmlns:components="clr-namespace:ProcraStop.Maui11.Components.Buttons"
+             xmlns:buttons="clr-namespace:ProcraStop.Maui11.Components.Buttons"
              xmlns:sheets="clr-namespace:ProcraStop.Maui11.Components.Sheets"
              xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
              xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:taskControls="clr-namespace:ProcraStop.Maui11.Views.Tasks.Controls"
              xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
              x:Class="ProcraStop.Maui11.Views.Tasks.TasksPage"
              x:DataType="vm:TasksPageViewModel"
              x:Name="PageRoot"
-             Title="Tareas">
+             Title="Mis tareas">
 
-    <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource SpacingXL}" >
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <Grid Grid.Row="0" Margin="20,4,20,0" ColumnDefinitions="*,48" ColumnSpacing="12">
+            <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                <Label Text="{Binding SelectedDateTitle}"
+                       Style="{StaticResource BodySmallStyle}" />
+            </VerticalStackLayout>
 
-        <VerticalStackLayout Grid.Row="0" Spacing="{StaticResource SpacingXS}" Margin="15,0,15,0">
-            <Label Style="{StaticResource HeadlineLargeStyle}" Text="Mis tareas" />
-            <Label Style="{StaticResource BodySmallStyle}" Text="Organiza tu día por prioridad y fecha." />
-        </VerticalStackLayout>
+            <Border Grid.Column="1"
+                    WidthRequest="48" HeightRequest="48"
+                    Padding="0"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}"
+                    SemanticProperties.Description="Expandir o contraer calendario">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ToggleCalendarCommand}" />
+                </Border.GestureRecognizers>
+                <Label Text="{x:Static fonts:FluentUI.calendar_month_24_regular}"
+                       FontFamily="{x:Static fonts:FluentUI.FontFamily}"
+                       FontSize="22"
+                       HorizontalTextAlignment="Center"
+                       VerticalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+            </Border>
+        </Grid>
 
-        <Grid Grid.Row="1" Margin="15,0,15,0">
+        <!-- Calendario sin card contenedora: la selección y los indicadores
+             aportan jerarquía sin añadir una superficie pesada. -->
+        <Grid Grid.Row="1" Margin="16,0" RowDefinitions="48,Auto" RowSpacing="4">
+            <Grid Grid.Row="0" ColumnDefinitions="48,*,Auto,48" ColumnSpacing="4">
+                <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent"
+                        SemanticProperties.Description="Periodo anterior">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding PreviousPeriodCommand}" />
+                    </Border.GestureRecognizers>
+                    <Label Text="{x:Static fonts:FluentUI.chevron_left_24_regular}"
+                           FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
+                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                </Border>
+
+                <Label Grid.Column="1"
+                       Text="{Binding VisibleMonthTitle}"
+                       Style="{StaticResource TitleMediumStyle}"
+                       VerticalTextAlignment="Center" />
+
+                <Border Grid.Column="2" Padding="12,8" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 14" BackgroundColor="Transparent"
+                        VerticalOptions="Center">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding GoTodayCommand}" />
+                    </Border.GestureRecognizers>
+                    <Label Text="Hoy"
+                           Style="{StaticResource LabelMediumStyle}"
+                           TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                </Border>
+
+                <Border Grid.Column="3" WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent"
+                        SemanticProperties.Description="Periodo siguiente">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding NextPeriodCommand}" />
+                    </Border.GestureRecognizers>
+                    <Label Text="{x:Static fonts:FluentUI.chevron_right_24_regular}"
+                           FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
+                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                </Border>
+            </Grid>
+
+            <CollectionView Grid.Row="1"
+                            IsVisible="{Binding IsCompactCalendarVisible}"
+                            ItemsSource="{Binding WeekDays}"
+                            SelectionMode="None"
+                            HeightRequest="64"
+                            VerticalScrollBarVisibility="Never"
+                            HorizontalScrollBarVisibility="Never">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="7" VerticalItemSpacing="0" HorizontalItemSpacing="4" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TaskCalendarDay">
+                        <taskControls:TaskCalendarDayCell Day="{Binding .}"
+                            SelectCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectDateCommand}" />
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Grid Grid.Row="1"
+                  IsVisible="{Binding IsCalendarExpanded}"
+                  RowDefinitions="24,288" RowSpacing="4">
+                <Grid ColumnDefinitions="*,*,*,*,*,*,*">
+                    <Label Grid.Column="0" Text="lun" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="1" Text="mar" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="2" Text="mié" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="3" Text="jue" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="4" Text="vie" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="5" Text="sáb" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="6" Text="dom" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                </Grid>
+                <!-- 6 filas × 48 dp: calendario estable y táctil sin medir cada celda. -->
+                <CollectionView Grid.Row="1"
+                                ItemsSource="{Binding MonthDays}"
+                                SelectionMode="None"
+                                VerticalScrollBarVisibility="Never"
+                                HorizontalScrollBarVisibility="Never">
+                    <CollectionView.ItemsLayout>
+                        <GridItemsLayout Orientation="Vertical" Span="7" VerticalItemSpacing="0" HorizontalItemSpacing="4" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TaskCalendarDay">
+                            <taskControls:TaskCalendarDayCell Day="{Binding .}"
+                                SelectCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectDateCommand}" />
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </Grid>
+
+        <CollectionView Grid.Row="2"
+                        Margin="20,0"
+                        HeightRequest="42"
+                        ItemsSource="{Binding Filters}"
+                        ItemsLayout="HorizontalList"
+                        SelectionMode="None"
+                        HorizontalScrollBarVisibility="Never">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:TaskFilterItem">
+                    <common:PSChip Text="{Binding Title}"
+                                   IsSelected="{Binding IsSelected}"
+                                   Margin="0,0,8,0"
+                                   Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectFilterCommand}"
+                                   CommandParameter="{Binding Filter}" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Grid Grid.Row="3" Margin="20,0">
             <indicators:PSLoadingState IsVisible="{Binding IsLoading}"
                                        Message="Cargando actividades…"
                                        VerticalOptions="Start" />
 
             <common:PSErrorState IsVisible="{Binding HasError}"
                                  Title="No pudimos cargar tus tareas"
-                                 Message="Revisa la conexión o inténtalo nuevamente."
+                                 Message="Tus datos siguen seguros. Inténtalo nuevamente."
                                  RetryText="Reintentar"
                                  RetryCommand="{Binding LoadCommand}"
                                  VerticalOptions="Center" />
 
             <common:PSEmptyState IsVisible="{Binding IsEmpty}"
                                  Glyph="{x:Static fonts:FluentUI.task_list_add_24_regular}"
-                                 Title="Tu lista está lista"
-                                 Message="Crea una tarea, lectura, examen o entregable sin formularios interminables."
+                                 Title="{Binding EmptyTitle}"
+                                 Message="{Binding EmptyMessage}"
                                  ActionText="Crear actividad"
                                  Command="{Binding OpenAddSheetCommand}"
                                  VerticalOptions="Center" />
 
-            <CollectionView IsVisible="{Binding HasItems}"
-                            ItemsSource="{Binding Items}"
-                            SelectionMode="None"
-                            Margin="0,0,0,72">
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="vm:TaskListCard">
-                        <Border Style="{StaticResource PSCardStyle}" Margin="0,0,0,10">
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer
-                                    Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.EditTaskCommand}"
-                                    CommandParameter="{Binding .}" />
-                            </Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="5">
-                                <Label Grid.Row="0" Grid.Column="0"
-                                       Text="{Binding Title}"
-                                       Style="{StaticResource TitleMediumStyle}"
-                                       LineBreakMode="TailTruncation" />
-                                <Label Grid.Row="0" Grid.Column="1"
-                                       Text="{Binding DueLabel}"
-                                       Style="{StaticResource LabelMediumStyle}"
-                                       VerticalOptions="Center" />
-                                <Label Grid.Row="1" Grid.ColumnSpan="2"
-                                       Text="{Binding Meta}"
-                                       Style="{StaticResource BodySmallStyle}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+            <Grid IsVisible="{Binding HasItems}" RowDefinitions="Auto,*" RowSpacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Agenda"
+                           Style="{StaticResource TitleMediumStyle}"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Grid.Column="1"
+                           Text="{Binding TaskCountLabel}"
+                           Style="{StaticResource LabelMediumStyle}"
+                           VerticalTextAlignment="Center" />
+                </Grid>
+
+                <RefreshView Grid.Row="1"
+                             IsRefreshing="{Binding IsRefreshing, Mode=TwoWay}"
+                             Command="{Binding RefreshCommand}"
+                             RefreshColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}">
+                    <CollectionView ItemsSource="{Binding Items}"
+                                    SelectionMode="None"
+                                    ItemSizingStrategy="MeasureFirstItem">
+                        <CollectionView.Footer>
+                            <Grid HeightRequest="{StaticResource FabListClearance}" InputTransparent="True" />
+                        </CollectionView.Footer>
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Vertical" ItemSpacing="0" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TaskListCard">
+                                <Grid ColumnDefinitions="58,*" ColumnSpacing="8" Padding="0,0,0,12">
+                                    <Grid RowDefinitions="Auto,*" RowSpacing="4">
+                                        <VerticalStackLayout Spacing="0" HorizontalOptions="Center">
+                                            <Label Text="{Binding TimelineTimeText}"
+                                                   Style="{StaticResource LabelMediumStyle}"
+                                                   HorizontalTextAlignment="Center" />
+                                            <Label Text="{Binding TimelinePeriodText}"
+                                                   Style="{StaticResource LabelSmallStyle}"
+                                                   HorizontalTextAlignment="Center" />
+                                        </VerticalStackLayout>
+                                        <Grid Grid.Row="1" WidthRequest="16" HorizontalOptions="Center">
+                                            <BoxView WidthRequest="1" HorizontalOptions="Center" VerticalOptions="Fill"
+                                                     Color="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}" />
+                                            <Border WidthRequest="10" HeightRequest="10" Padding="0"
+                                                    VerticalOptions="Start" HorizontalOptions="Center"
+                                                    StrokeThickness="0" StrokeShape="RoundRectangle 5"
+                                                    BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsHighPriority}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsMediumPriority}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+
+                                    <Border Grid.Column="1" Style="{StaticResource PSCardStyle}"
+                                            SemanticProperties.Description="{Binding AccessibilityLabel}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsCompleted}" Value="True">
+                                                <Setter Property="Opacity" Value="0.68" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Grid ColumnDefinitions="*,48" ColumnSpacing="12">
+                                            <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer
+                                                        Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.EditTaskCommand}"
+                                                        CommandParameter="{Binding .}" />
+                                                </Grid.GestureRecognizers>
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <Label Text="{Binding Title}" Style="{StaticResource TitleMediumStyle}"
+                                                           MaxLines="2" LineBreakMode="TailTruncation" />
+                                                    <Border Grid.Column="1" Style="{StaticResource PSBadgePrimaryStyle}">
+                                                        <Label Text="{Binding PriorityLabel}" Style="{StaticResource LabelSmallStyle}"
+                                                               TextColor="{AppThemeBinding Light={StaticResource OnPrimaryContainerLight}, Dark={StaticResource OnPrimaryContainerDark}}" />
+                                                    </Border>
+                                                </Grid>
+                                                <Label Grid.Row="1" Text="{Binding Meta}" Style="{StaticResource BodySmallStyle}"
+                                                       LineBreakMode="TailTruncation" />
+                                                <FlexLayout Grid.Row="2" IsVisible="{Binding HasTags}"
+                                                            BindableLayout.ItemsSource="{Binding TagPreview}"
+                                                            Direction="Row" Wrap="Wrap">
+                                                    <BindableLayout.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:TaskTagChip">
+                                                            <Border Style="{StaticResource PSBadgePrimaryStyle}" Margin="0,0,8,0">
+                                                                <Label Text="{Binding Name, StringFormat='#{0}'}" Style="{StaticResource LabelSmallStyle}"
+                                                                       TextColor="{AppThemeBinding Light={StaticResource OnPrimaryContainerLight}, Dark={StaticResource OnPrimaryContainerDark}}" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </BindableLayout.ItemTemplate>
+                                                </FlexLayout>
+                                                <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <Label Text="{Binding EstimateLabel}" Style="{StaticResource LabelSmallStyle}" />
+                                                    <Label Grid.Column="1" Text="{Binding StatusLabel}" Style="{StaticResource LabelSmallStyle}"
+                                                           TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                                                </Grid>
+                                            </Grid>
+                                            <Border Grid.Column="1" WidthRequest="44" HeightRequest="44" Padding="0"
+                                                    StrokeThickness="1"
+                                                    Stroke="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}"
+                                                    StrokeShape="RoundRectangle 22" BackgroundColor="Transparent"
+                                                    IsEnabled="{Binding CanQuickComplete}"
+                                                    SemanticProperties.Description="Completar actividad">
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer
+                                                        Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CompleteTaskCommand}"
+                                                        CommandParameter="{Binding .}" />
+                                                </Border.GestureRecognizers>
+                                                <Label Text="{x:Static fonts:FluentUI.checkmark_24_regular}"
+                                                       FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
+                                                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsCompleted}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SuccessContainerLight}, Dark={StaticResource SuccessContainerDark}}" />
+                                                        <Setter Property="StrokeThickness" Value="0" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </RefreshView>
+            </Grid>
+
+            <Border IsVisible="{Binding HasActionError}"
+                    VerticalOptions="Start"
+                    Margin="0,4"
+                    Padding="12,8"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ErrorContainerLight}, Dark={StaticResource ErrorContainerDark}}">
+                <Label Text="{Binding ActionErrorMessage}"
+                       Style="{StaticResource BodySmallStyle}"
+                       TextColor="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}" />
+            </Border>
         </Grid>
 
-        <!-- FAB flotante inferior derecho "+" (abre el Bottom Sheet de agregar) -->
-        <components:PSFab Grid.Row="1"
-                          HorizontalOptions="End"
-                          VerticalOptions="End"
-                          Margin="0,0,15,5"
-                          Command="{Binding OpenAddSheetCommand}"
-                          SemanticProperties.Description="Agregar tarea" />
+        <buttons:PSFab Grid.RowSpan="4"
+                       ZIndex="1"
+                       HorizontalOptions="End"
+                       VerticalOptions="End"
+                       Margin="0,0,20,8"
+                       Command="{Binding OpenAddSheetCommand}"
+                       SemanticProperties.Description="Agregar actividad" />
 
-        <!-- Bottom Sheet "Agregar" embebido (último hijo = capa superior).
-             IsOpen vive en AddSheetViewModel; el overlay lo lee de su
-             BindingContext (ver PSAddSheet.xaml). -->
-        <sheets:PSAddSheet Grid.RowSpan="2"
+        <sheets:PSAddSheet Grid.RowSpan="4" ZIndex="10"
                            BindingContext="{Binding AddSheet}" />
     </Grid>
 </ContentPage>

@@ -20,6 +20,8 @@
 		<Nullable>enable</Nullable>
 
 		<UseMaterial3 Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">true</UseMaterial3>
+		<!-- APK autocontenido también en Debug: evita ejecutar DLL antiguas de Fast Deployment. -->
+		<EmbedAssembliesIntoApk Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">true</EmbedAssembliesIntoApk>
 
 		<!-- Display name -->
 		<ApplicationTitle>ProcraStop.Maui11</ApplicationTitle>

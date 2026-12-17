@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.AppUsage"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             xmlns:usageServices="clr-namespace:ProcraStop.Maui11.Services.AppUsage"
+             x:Class="ProcraStop.Maui11.Views.AppUsage.AppUsagePage"
+             x:DataType="vm:AppUsagePageViewModel"
+             x:Name="PageRoot"
+             Title="Bienestar digital">
+
+    <ContentPage.Resources>
+        <usageServices:ByteArrayToImageSourceConverter x:Key="AppIconConverter" />
+    </ContentPage.Resources>
+
+    <Grid>
+        <RefreshView IsVisible="{Binding HasContent}"
+                     IsRefreshing="{Binding IsRefreshing, Mode=OneWay}"
+                     Command="{Binding RefreshCommand}">
+            <CollectionView ItemsSource="{Binding Applications}"
+                            SelectionMode="None"
+                            Margin="20,4,20,32">
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="20" Margin="0,0,0,20">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Bienestar digital" Style="{StaticResource HeadlineLargeStyle}"
+                                   SemanticProperties.HeadingLevel="Level1" />
+                            <Label Text="Conoce tus hábitos de uso sin leer ni bloquear contenido."
+                                   Style="{StaticResource BodySmallStyle}" />
+                        </VerticalStackLayout>
+
+                        <HorizontalStackLayout Spacing="8">
+                            <common:PSChip Text="Hoy" IsSelected="{Binding IsDaySelected}"
+                                           Command="{Binding SelectPeriodCommand}" CommandParameter="1" />
+                            <common:PSChip Text="7 días" IsSelected="{Binding IsWeekSelected}"
+                                           Command="{Binding SelectPeriodCommand}" CommandParameter="7" />
+                            <common:PSChip Text="30 días" IsSelected="{Binding IsMonthSelected}"
+                                           Command="{Binding SelectPeriodCommand}" CommandParameter="30" />
+                        </HorizontalStackLayout>
+
+                        <Border Style="{StaticResource PSCardStyle}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}">
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding PeriodText}" Style="{StaticResource LabelMediumStyle}" />
+                                    <Label Text="{Binding TotalTimeText}" Style="{StaticResource DisplayLargeStyle}" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" WidthRequest="48" HeightRequest="48" Padding="0"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceContainerLight}, Dark={StaticResource SurfaceContainerHighDark}}">
+                                    <Label Text="{x:Static fonts:FluentUI.data_bar_vertical_24_regular}"
+                                           FontFamily="FluentUI" FontSize="24"
+                                           TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding TopAppText}"
+                                       Style="{StaticResource BodyMediumStyle}" LineBreakMode="TailTruncation" />
+                            </Grid>
+                        </Border>
+
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Ritmo diario" Style="{StaticResource TitleMediumStyle}"
+                                   SemanticProperties.HeadingLevel="Level2" />
+                            <CollectionView ItemsSource="{Binding DailyUsage}"
+                                            ItemsLayout="HorizontalList"
+                                            HeightRequest="96"
+                                            SelectionMode="None">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DailyUsageRow">
+                                        <VerticalStackLayout WidthRequest="64" Spacing="4" Margin="0,0,8,0">
+                                            <Label Text="{Binding DurationText}" Style="{StaticResource LabelSmallStyle}"
+                                                   HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" />
+                                            <Grid HeightRequest="48">
+                                                <ProgressBar Progress="{Binding Progress}" Rotation="-90"
+                                                             WidthRequest="44" HeightRequest="8"
+                                                             HorizontalOptions="Center" VerticalOptions="Center"
+                                                             ProgressColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                                            </Grid>
+                                            <Label Text="{Binding Day}" Style="{StaticResource LabelMediumStyle}"
+                                                   HorizontalTextAlignment="Center" />
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </VerticalStackLayout>
+
+                        <Border Style="{StaticResource PSCardStyle}">
+                            <Grid ColumnDefinitions="48,*" ColumnSpacing="12">
+                                <Border WidthRequest="48" HeightRequest="48" Padding="0" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 24"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource SuccessContainerLight}, Dark={StaticResource SuccessContainerDark}}">
+                                    <Label Text="{x:Static fonts:FluentUI.lightbulb_24_regular}"
+                                           FontFamily="FluentUI" FontSize="24"
+                                           TextColor="{AppThemeBinding Light={StaticResource SuccessLight}, Dark={StaticResource SuccessDark}}"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                    <Label Text="Recomendación" Style="{StaticResource TitleMediumStyle}" />
+                                    <Label Text="{Binding RecommendationText}" Style="{StaticResource BodySmallStyle}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+
+                        <Label Text="Aplicaciones más usadas" Style="{StaticResource TitleMediumStyle}"
+                               SemanticProperties.HeadingLevel="Level2" />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AppUsageRow">
+                        <Grid RowDefinitions="Auto,Auto,1"
+                              ColumnDefinitions="48,*,Auto"
+                              ColumnSpacing="12" RowSpacing="4"
+                              Padding="0,12">
+                            <Grid Grid.RowSpan="2" WidthRequest="48" HeightRequest="48">
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}">
+                                    <Label Text="{x:Static fonts:FluentUI.apps_24_regular}"
+                                           FontFamily="FluentUI" FontSize="22"
+                                           TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <Image Source="{Binding IconPng, Converter={StaticResource AppIconConverter}}"
+                                       WidthRequest="44" HeightRequest="44" Aspect="AspectFit"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Grid>
+                            <Label Grid.Column="1" Text="{Binding Name}"
+                                   Style="{StaticResource TitleMediumStyle}"
+                                   LineBreakMode="TailTruncation" VerticalTextAlignment="End" />
+                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding Metadata}"
+                                   Style="{StaticResource LabelSmallStyle}"
+                                   LineBreakMode="TailTruncation" VerticalTextAlignment="Start" />
+                            <Label Grid.Column="2" Grid.RowSpan="2" Text="{Binding DurationText}"
+                                   Style="{StaticResource LabelLargeStyle}"
+                                   VerticalTextAlignment="Center" />
+                            <BoxView Grid.Row="2" Grid.ColumnSpan="3" HeightRequest="1" Margin="0,12,0,0"
+                                     Color="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <indicators:PSLoadingState IsVisible="{Binding IsLoading}"
+                                   Message="Preparando tus estadísticas…" VerticalOptions="Start" />
+        <common:PSErrorState IsVisible="{Binding HasError}"
+                             Title="No pudimos cargar el uso"
+                             Message="Vuelve a intentarlo. Si continúa, revisa el acceso de uso."
+                             RetryCommand="{Binding LoadCommand}" />
+        <common:PSEmptyState IsVisible="{Binding NeedsPermission}"
+                             Glyph="{x:Static fonts:FluentUI.apps_24_regular}"
+                             Title="Activa el acceso de uso"
+                             Message="Android mostrará una pantalla de ajustes. ProcraStop solo leerá tiempos de uso; nunca contenido."
+                             ActionText="Abrir ajustes"
+                             Command="{Binding OpenPermissionCommand}" />
+        <common:PSEmptyState IsVisible="{Binding IsEmpty}"
+                             Glyph="{x:Static fonts:FluentUI.clock_24_regular}"
+                             Title="Aún no hay estadísticas"
+                             Message="Usa tus aplicaciones normalmente y actualiza esta pantalla más tarde." />
+        <common:PSEmptyState IsVisible="{Binding IsUnsupported}"
+                             Glyph="{x:Static fonts:FluentUI.apps_24_regular}"
+                             Title="Disponible en Android"
+                             Message="Esta función usa las estadísticas privadas del sistema Android." />
+    </Grid>
+</ContentPage>

@@ -10,6 +10,7 @@ public sealed class ExamSimulationSummaryDto
     public int? BestScore { get; init; }
     public DateTime? LastTakenAtUtc { get; init; }
     public string? LastErrors { get; init; }
+    public IReadOnlyList<string> FrequentErrors { get; init; } = [];
 
     public bool HasData => Attempts > 0;
     public int? Improvement => LastScore.HasValue && FirstScore.HasValue

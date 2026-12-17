@@ -8,6 +8,8 @@ using ProcraStop.Infrastructure.Stress.Persistence.Configs;
 using ProcraStop.Infrastructure.Stress.Persistence.Entities;
 using ProcraStop.Infrastructure.StudyTechniques.Persistence.Entities;
 using ProcraStop.Infrastructure.Tasks.Persistence.Entities;
+using ProcraStop.Infrastructure.Collaboration.Persistence;
+using ProcraStop.Infrastructure.Motivation.Persistence;
 
 namespace ProcraStop.Infrastructure.DBContext
 {
@@ -35,6 +37,10 @@ namespace ProcraStop.Infrastructure.DBContext
         public DbSet<StudyTechniqueSessionEntity> StudyTechniqueSessions => Set<StudyTechniqueSessionEntity>();
         public DbSet<ExamSimulationEntity> ExamSimulations => Set<ExamSimulationEntity>();
         public DbSet<AcademicHelpRequestEntity> AcademicHelpRequests => Set<AcademicHelpRequestEntity>();
+        public DbSet<CollaborativeProjectEntity> CollaborativeProjects => Set<CollaborativeProjectEntity>();
+        public DbSet<ProgressEventEntity> ProgressEvents => Set<ProgressEventEntity>();
+        public DbSet<RewardEntity> Rewards => Set<RewardEntity>();
+        public DbSet<RewardRedemptionEntity> RewardRedemptions => Set<RewardRedemptionEntity>();
         // memoria del sistema
         public DbSet<SystemSnapshotEntity> SystemSnapshots => Set<SystemSnapshotEntity>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -86,6 +92,7 @@ namespace ProcraStop.Infrastructure.DBContext
                 entity.Property(x => x.FirstStep).HasMaxLength(300);
                 entity.Property(x => x.PlannedReviewDate);
                 entity.Property(x => x.ReviewedAtUtc);
+                entity.Property(x => x.TagsText).HasMaxLength(300).HasDefaultValue(string.Empty);
 
                 entity.HasIndex(x => new { x.IsArchived, x.DueDate })
                     .HasDatabaseName("IX_Tasks_IsArchived_DueDate");
@@ -286,11 +293,49 @@ namespace ProcraStop.Infrastructure.DBContext
                 entity.Property(x => x.Topic).IsRequired().HasMaxLength(200);
                 entity.Property(x => x.Question).IsRequired().HasMaxLength(2000);
                 entity.Property(x => x.ContactName).HasMaxLength(150);
+                entity.Property(x => x.Response).HasMaxLength(2000);
+                entity.Property(x => x.Solution).HasMaxLength(2000);
+                entity.Property(x => x.Notes).HasMaxLength(2000);
+                entity.Property(x => x.ResourceUsed).HasMaxLength(500);
                 entity.Property(x => x.Channel).IsRequired();
                 entity.Property(x => x.Status).IsRequired();
                 entity.Property(x => x.CreatedAtUtc).IsRequired();
+                entity.Property(x => x.HistoryJson).IsRequired().HasDefaultValue("[]");
                 entity.HasIndex(x => new { x.Status, x.CreatedAtUtc });
                 entity.HasIndex(x => x.TaskId);
+            });
+            modelBuilder.Entity<CollaborativeProjectEntity>(entity =>
+            {
+                entity.ToTable("CollaborativeProjects");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Name).IsRequired().HasMaxLength(160);
+                entity.Property(x => x.Objective).HasMaxLength(1000);
+                entity.Property(x => x.CreatedAtUtc).IsRequired();
+                entity.Property(x => x.ParticipantsJson).IsRequired().HasDefaultValue("[]");
+                entity.Property(x => x.AssignmentsJson).IsRequired().HasDefaultValue("[]");
+                entity.HasIndex(x => new { x.IsArchived, x.DueDate });
+            });
+            modelBuilder.Entity<ProgressEventEntity>(entity =>
+            {
+                entity.ToTable("ProgressEvents"); entity.HasKey(x => x.Id);
+                entity.Property(x => x.Source).IsRequired().HasMaxLength(40);
+                entity.Property(x => x.SourceKey).IsRequired().HasMaxLength(100);
+                entity.Property(x => x.Kind).IsRequired().HasMaxLength(40);
+                entity.Property(x => x.Description).IsRequired().HasMaxLength(250);
+                entity.HasIndex(x => new { x.Source, x.SourceKey, x.Kind }).IsUnique();
+                entity.HasIndex(x => x.OccurredAtUtc);
+            });
+            modelBuilder.Entity<RewardEntity>(entity =>
+            {
+                entity.ToTable("Rewards"); entity.HasKey(x => x.Id);
+                entity.Property(x => x.Name).IsRequired().HasMaxLength(160);
+                entity.HasIndex(x => new { x.IsActive, x.Cost });
+            });
+            modelBuilder.Entity<RewardRedemptionEntity>(entity =>
+            {
+                entity.ToTable("RewardRedemptions"); entity.HasKey(x => x.Id);
+                entity.Property(x => x.RewardName).IsRequired().HasMaxLength(160);
+                entity.HasIndex(x => x.RedeemedAtUtc);
             });
 
             modelBuilder.Entity<StudyTaskEntity>()

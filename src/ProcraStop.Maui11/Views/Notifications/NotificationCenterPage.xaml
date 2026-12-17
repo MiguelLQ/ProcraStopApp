@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Notifications"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             x:Class="ProcraStop.Maui11.Views.Notifications.NotificationCenterPage"
+             x:DataType="vm:NotificationCenterViewModel"
+             x:Name="PageRoot"
+             Title="Notificaciones">
+
+    <Grid Margin="20,4,20,32">
+        <indicators:PSLoadingState IsVisible="{Binding IsLoading}"
+                                   Message="Comprobando recordatorios…"
+                                   VerticalOptions="Start" />
+
+        <common:PSErrorState IsVisible="{Binding HasError}"
+                             Title="No pudimos comprobar los recordatorios"
+                             Message="{Binding ErrorMessage}"
+                             RetryCommand="{Binding LoadCommand}"
+                             VerticalOptions="Center" />
+
+        <RefreshView IsVisible="{Binding HasContent}"
+                     IsRefreshing="{Binding IsRefreshing, Mode=TwoWay}"
+                     Command="{Binding RefreshCommand}"
+                     RefreshColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}">
+            <CollectionView ItemsSource="{Binding History}"
+                            SelectionMode="None"
+                            ItemSizingStrategy="MeasureFirstItem">
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="20" Margin="0,0,0,12">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Centro de notificaciones"
+                                   Style="{StaticResource HeadlineLargeStyle}"
+                                   SemanticProperties.HeadingLevel="Level1" />
+                            <Label Text="Comprueba que tus recordatorios puedan llegar a tiempo, incluso con la app cerrada."
+                                   Style="{StaticResource BodySmallStyle}" />
+                        </VerticalStackLayout>
+
+                        <Border x:Name="StatusHero"
+                                Style="{StaticResource PSCardStyle}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource WarningContainerLight}, Dark={StaticResource WarningContainerDark}}">
+                            <Grid ColumnDefinitions="52,*" ColumnSpacing="12">
+                                <Border WidthRequest="48" HeightRequest="48" Padding="0"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceContainerLight}, Dark={StaticResource SurfaceContainerDark}}">
+                                    <Label x:Name="HeroIcon"
+                                           Text="{x:Static fonts:FluentUI.alert_24_regular}"
+                                           FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="24"
+                                           TextColor="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                    <Label Text="{Binding StatusTitle}" Style="{StaticResource TitleMediumStyle}" />
+                                    <Label Text="{Binding StatusMessage}" Style="{StaticResource BodySmallStyle}" />
+                                    <Label Text="{Binding LastCheckedText}" Style="{StaticResource LabelSmallStyle}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsReady}" Value="True">
+                                    <Setter Property="BackgroundColor">
+                                        <Setter.Value>
+                                            <AppThemeBinding Light="{StaticResource SuccessContainerLight}" Dark="{StaticResource SuccessContainerDark}" />
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Setter TargetName="HeroIcon" Property="Label.Text" Value="{x:Static fonts:FluentUI.checkmark_circle_24_regular}" />
+                                    <Setter TargetName="HeroIcon" Property="Label.TextColor">
+                                        <Setter.Value>
+                                            <AppThemeBinding Light="{StaticResource SuccessLight}" Dark="{StaticResource SuccessDark}" />
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Border.Triggers>
+                        </Border>
+
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Estado del sistema"
+                                   Style="{StaticResource TitleMediumStyle}"
+                                   SemanticProperties.HeadingLevel="Level2" />
+                            <Border Style="{StaticResource PSCardStyle}">
+                                <VerticalStackLayout Spacing="16"
+                                                     BindableLayout.ItemsSource="{Binding Capabilities}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NotificationCapabilityRow">
+                                            <Grid ColumnDefinitions="36,*,Auto" ColumnSpacing="12">
+                                                <Label x:Name="CapabilityIcon"
+                                                       Text="{x:Static fonts:FluentUI.dismiss_circle_24_regular}"
+                                                       FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22"
+                                                       TextColor="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}"
+                                                       VerticalTextAlignment="Center" />
+                                                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                    <Label Text="{Binding Title}" Style="{StaticResource BodyMediumStyle}" />
+                                                    <Label Text="{Binding Description}" Style="{StaticResource LabelSmallStyle}" />
+                                                </VerticalStackLayout>
+                                                <Label Grid.Column="2" Text="{Binding StateText}"
+                                                       Style="{StaticResource LabelMediumStyle}"
+                                                       VerticalTextAlignment="Center" />
+                                                <Grid.Triggers>
+                                                    <DataTrigger TargetType="Grid" Binding="{Binding IsEnabled}" Value="True">
+                                                        <Setter TargetName="CapabilityIcon" Property="Label.Text" Value="{x:Static fonts:FluentUI.checkmark_circle_24_regular}" />
+                                                        <Setter TargetName="CapabilityIcon" Property="Label.TextColor">
+                                                            <Setter.Value>
+                                                                <AppThemeBinding Light="{StaticResource SuccessLight}" Dark="{StaticResource SuccessDark}" />
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                    </DataTrigger>
+                                                </Grid.Triggers>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="8">
+                            <Button Text="{Binding AccessButtonText}"
+                                    IsVisible="{Binding NeedsAccess}"
+                                    Command="{Binding RequestAccessCommand}"
+                                    Style="{StaticResource PSButtonPrimaryStyle}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Text="Revisar recordatorios pendientes"
+                                    Command="{Binding ReconcileCommand}"
+                                    Style="{StaticResource PSButtonSecondaryStyle}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Label IsVisible="{Binding NeedsAccess}"
+                                   Text="Android puede solicitar permisos en más de una pantalla. Vuelve aquí y pulsa de nuevo si aún falta algún acceso."
+                                   Style="{StaticResource LabelSmallStyle}" />
+                        </VerticalStackLayout>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Historial"
+                                   Style="{StaticResource TitleMediumStyle}"
+                                   SemanticProperties.HeadingLevel="Level2" />
+                            <Label Grid.Column="1" Text="{Binding History.Count, StringFormat='{}{0} eventos'}"
+                                   Style="{StaticResource LabelSmallStyle}"
+                                   VerticalTextAlignment="Center" />
+                        </Grid>
+
+                        <common:PSEmptyState IsVisible="{Binding IsHistoryEmpty}"
+                                             Glyph="{x:Static fonts:FluentUI.history_24_regular}"
+                                             Title="Aún no hay eventos"
+                                             Message="Las programaciones, entregas y errores aparecerán aquí." />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NotificationHistoryRow">
+                        <Border Style="{StaticResource PSCardStyle}">
+                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="12">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Title}" Style="{StaticResource TitleMediumStyle}"
+                                           MaxLines="2" LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding KindText}" Style="{StaticResource LabelSmallStyle}" />
+                                </VerticalStackLayout>
+
+                                <Border x:Name="StatusBadge" Grid.Column="1"
+                                        Padding="12,8" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}"
+                                        VerticalOptions="Start">
+                                    <Label x:Name="StatusLabel" Text="{Binding StatusText}" Style="{StaticResource LabelMediumStyle}" />
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsSuccess}" Value="True">
+                                            <Setter Property="BackgroundColor">
+                                                <Setter.Value><AppThemeBinding Light="{StaticResource SuccessContainerLight}" Dark="{StaticResource SuccessContainerDark}" /></Setter.Value>
+                                            </Setter>
+                                            <Setter TargetName="StatusLabel" Property="Label.TextColor">
+                                                <Setter.Value><AppThemeBinding Light="{StaticResource SuccessLight}" Dark="{StaticResource SuccessDark}" /></Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsWarning}" Value="True">
+                                            <Setter Property="BackgroundColor">
+                                                <Setter.Value><AppThemeBinding Light="{StaticResource WarningContainerLight}" Dark="{StaticResource WarningContainerDark}" /></Setter.Value>
+                                            </Setter>
+                                            <Setter TargetName="StatusLabel" Property="Label.TextColor">
+                                                <Setter.Value><AppThemeBinding Light="{StaticResource WarningLight}" Dark="{StaticResource WarningDark}" /></Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsError}" Value="True">
+                                            <Setter Property="BackgroundColor">
+                                                <Setter.Value><AppThemeBinding Light="{StaticResource ErrorContainerLight}" Dark="{StaticResource ErrorContainerDark}" /></Setter.Value>
+                                            </Setter>
+                                            <Setter TargetName="StatusLabel" Property="Label.TextColor">
+                                                <Setter.Value><AppThemeBinding Light="{StaticResource ErrorLight}" Dark="{StaticResource ErrorDark}" /></Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                </Border>
+
+                                <HorizontalStackLayout Grid.Row="1" Grid.ColumnSpan="2" Spacing="8">
+                                    <Label Text="{Binding OccurredText}" Style="{StaticResource LabelSmallStyle}" />
+                                    <Label IsVisible="{Binding HasSchedule}" Text="•" Style="{StaticResource LabelSmallStyle}" />
+                                    <Label IsVisible="{Binding HasSchedule}" Text="{Binding ScheduledText}" Style="{StaticResource LabelSmallStyle}" />
+                                </HorizontalStackLayout>
+
+                                <Label Grid.Row="2" Grid.ColumnSpan="2"
+                                       IsVisible="{Binding HasDetails}"
+                                       Text="{Binding Details}"
+                                       Style="{StaticResource BodySmallStyle}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

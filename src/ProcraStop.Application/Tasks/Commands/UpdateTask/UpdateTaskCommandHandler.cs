@@ -41,7 +41,8 @@ namespace ProcraStop.Application.Tasks.Commands.UpdateTask
                 command.ActivityType,
                 command.PlannedStartDate,
                 command.FirstStep,
-                command.PlannedReviewDate
+                command.PlannedReviewDate,
+                command.Tags
             );
 
             var reminderIntents = TaskReminderPlanBuilder.Build(task, _timeProvider);

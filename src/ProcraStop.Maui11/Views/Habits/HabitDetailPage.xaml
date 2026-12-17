@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Habits"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             x:Class="ProcraStop.Maui11.Views.Habits.HabitDetailPage"
+             x:DataType="vm:HabitDetailViewModel"
+             x:Name="PageRoot"
+             Title="Detalle del hábito">
+
+    <Grid Margin="20,4,20,32">
+        <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Cargando hábito…" />
+
+        <common:PSErrorState IsVisible="{Binding HasError}"
+                             Title="No pudimos abrir el hábito"
+                             Message="{Binding ErrorMessage}"
+                             RetryCommand="{Binding LoadCommand}"
+                             VerticalOptions="Center" />
+
+        <ScrollView IsVisible="{Binding IsLoaded}">
+            <VerticalStackLayout Spacing="24">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding Name}"
+                           Style="{StaticResource HeadlineLargeStyle}"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="Una rutina construida paso a paso." Style="{StaticResource BodyMediumStyle}" />
+                </VerticalStackLayout>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <Border Style="{StaticResource PSCardStyle}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Meta" Style="{StaticResource LabelMediumStyle}" />
+                            <Label Text="{Binding GoalText}" Style="{StaticResource TitleMediumStyle}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource PSCardStyle}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Registro" Style="{StaticResource LabelMediumStyle}" />
+                            <Label Text="{Binding TrackingText}" Style="{StaticResource TitleMediumStyle}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Frecuencia" Style="{StaticResource TitleMediumStyle}" />
+                    <Label Text="{Binding ScheduleText}" Style="{StaticResource BodyLargeStyle}" />
+                </VerticalStackLayout>
+
+                <Border IsVisible="{Binding IsConfirmingPause}"
+                        Style="{StaticResource PSCardStyle}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="¿Pausar este hábito?" Style="{StaticResource TitleMediumStyle}" />
+                        <Label Text="Conservarás todo el historial y dejará de aparecer en tu rutina diaria."
+                               Style="{StaticResource BodySmallStyle}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <Button Text="Cancelar"
+                                    Command="{Binding CancelPauseCommand}"
+                                    Style="{StaticResource PSButtonSecondaryStyle}" />
+                            <Button Grid.Column="1"
+                                    Text="Pausar"
+                                    Command="{Binding PauseCommand}"
+                                    Style="{StaticResource PSButtonDestructiveStyle}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button Text="Pausar hábito"
+                        Command="{Binding AskToPauseCommand}"
+                        Style="{StaticResource PSButtonTextStyle}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsConfirmingPause}" Value="True">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

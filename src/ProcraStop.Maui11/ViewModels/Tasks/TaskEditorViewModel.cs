@@ -27,6 +27,7 @@ public partial class TaskEditorViewModel : ObservableObject
 
     public ObservableCollection<CourseDto> Courses { get; } = [];
     public ObservableCollection<SubtaskDraft> Subtasks { get; } = [];
+    public ObservableCollection<TaskTagDraft> Tags { get; } = [];
 
     public IReadOnlyList<TaskPriorityOption> PriorityOptions { get; } =
     [
@@ -49,6 +50,7 @@ public partial class TaskEditorViewModel : ObservableObject
     [ObservableProperty] public partial string? FirstStep { get; set; }
     [ObservableProperty] public partial string EstimatedMinutesText { get; set; }
     [ObservableProperty] public partial string NewSubtaskTitle { get; set; }
+    [ObservableProperty] public partial string NewTagText { get; set; }
     [ObservableProperty] public partial string? TitleError { get; set; }
     [ObservableProperty] public partial string? ErrorMessage { get; set; }
     [ObservableProperty] public partial bool IsBusy { get; set; }
@@ -71,6 +73,7 @@ public partial class TaskEditorViewModel : ObservableObject
     public bool IsQuickMode => !IsEditMode && !ShowAdvanced;
     public bool IsAdvancedVisible => IsEditMode || ShowAdvanced;
     public bool IsExam => ActivityType == AcademicActivityType.Exam;
+    public bool CanOpenExamPreparation => IsEditMode && IsExam;
     public bool IsDeliverable => ActivityType == AcademicActivityType.Deliverable;
     public bool IsReading => ActivityType == AcademicActivityType.Reading;
     public bool ShowRequiredDueDate => IsExam || IsDeliverable;
@@ -117,6 +120,7 @@ public partial class TaskEditorViewModel : ObservableObject
         Title = string.Empty;
         EstimatedMinutesText = string.Empty;
         NewSubtaskTitle = string.Empty;
+        NewTagText = string.Empty;
         DueDate = DateTime.Today.AddDays(1);
         DueTime = new TimeSpan(18, 0, 0);
         PlannedStartDate = DateTime.Today;
@@ -214,6 +218,8 @@ public partial class TaskEditorViewModel : ObservableObject
         SelectedReminder = ReminderOptions.FirstOrDefault(x => x.Value == task.ReminderOffset) ?? ReminderOptions[0];
         foreach (var subtask in task.Subtasks)
             Subtasks.Add(new SubtaskDraft(subtask.Id, subtask.Title, subtask.IsCompleted, subtask.PlannedDate));
+        foreach (var tag in task.Tags)
+            Tags.Add(new TaskTagDraft(tag));
         NotifyActivityPresentationChanged();
     }
 
@@ -230,7 +236,7 @@ public partial class TaskEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(IsQuickMode));
         OnPropertyChanged(nameof(IsAdvancedVisible));
     }
-    partial void OnIsEditModeChanged(bool value) => OnPropertyChanged(nameof(SaveButtonText));
+    partial void OnIsEditModeChanged(bool value) { OnPropertyChanged(nameof(SaveButtonText)); OnPropertyChanged(nameof(CanOpenExamPreparation)); }
     partial void OnHasDueDateChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowReminderPicker));
@@ -248,6 +254,7 @@ public partial class TaskEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(SubtasksTitle));
         OnPropertyChanged(nameof(SubtaskPlaceholder));
         OnPropertyChanged(nameof(IsExam));
+        OnPropertyChanged(nameof(CanOpenExamPreparation));
         OnPropertyChanged(nameof(IsDeliverable));
         OnPropertyChanged(nameof(IsReading));
         OnPropertyChanged(nameof(ShowRequiredDueDate));
@@ -276,6 +283,31 @@ public partial class TaskEditorViewModel : ObservableObject
     {
         if (subtask is not null)
             Subtasks.Remove(subtask);
+    }
+
+    [RelayCommand]
+    private void AddTag()
+    {
+        if (Tags.Count >= 6 || string.IsNullOrWhiteSpace(NewTagText))
+            return;
+
+        foreach (var candidate in NewTagText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var value = candidate.TrimStart('#').Replace("|", string.Empty);
+            if (value.Length > 24) value = value[..24];
+            if (value.Length == 0 || Tags.Any(x => string.Equals(x.Name, value, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            Tags.Add(new TaskTagDraft(value));
+            if (Tags.Count == 6) break;
+        }
+        NewTagText = string.Empty;
+    }
+
+    [RelayCommand]
+    private void RemoveTag(TaskTagDraft? tag)
+    {
+        if (tag is not null)
+            Tags.Remove(tag);
     }
 
     [RelayCommand]
@@ -316,7 +348,8 @@ public partial class TaskEditorViewModel : ObservableObject
                         Title = x.Title.Trim(),
                         IsCompleted = x.IsCompleted,
                         PlannedDate = x.PlannedDate
-                    }).ToList()
+                    }).ToList(),
+                    Tags = Tags.Select(x => x.Name).ToArray()
                 });
                 if (!result.IsSuccess)
                 {
@@ -340,7 +373,8 @@ public partial class TaskEditorViewModel : ObservableObject
                     FirstStep = Clean(FirstStep),
                     PlannedReviewDate = IsDeliverable && HasPlannedReview ? PlannedReviewDate.Date : null,
                     Subtasks = IsExam ? subtaskTitles : null,
-                    Milestones = IsExam ? null : subtaskTitles.Select(x => new PlannedStepDto { Title = x }).ToList()
+                    Milestones = IsExam ? null : subtaskTitles.Select(x => new PlannedStepDto { Title = x }).ToList(),
+                    Tags = Tags.Select(x => x.Name).ToArray()
                 });
                 if (!result.IsSuccess)
                 {
@@ -361,6 +395,40 @@ public partial class TaskEditorViewModel : ObservableObject
             IsBusy = false;
         }
     }
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private async Task ArchiveAsync()
+    {
+        if (IsBusy || !IsEditMode || !_requestedTaskId.HasValue)
+            return;
+
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            await _tasks.ArchiveTaskAsync(_requestedTaskId.Value);
+            await ShellNavigation.GoBackAsync();
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "No se pudo archivar la actividad.";
+            System.Diagnostics.Trace.WriteLine($"[PS-TASK-EDITOR] archive: {exception}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private Task OpenAcademicHelpAsync() => _requestedTaskId.HasValue
+        ? ShellNavigation.GoToAsync(Routes.OpenAcademicHelp(taskId: _requestedTaskId.Value))
+        : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task OpenExamPreparationAsync() => _requestedTaskId.HasValue && IsExam
+        ? ShellNavigation.GoToAsync(Routes.OpenExamPreparation(_requestedTaskId.Value))
+        : Task.CompletedTask;
 
     private bool Validate(out int? estimatedMinutes)
     {
@@ -393,3 +461,4 @@ public partial class TaskEditorViewModel : ObservableObject
 public sealed record TaskPriorityOption(TaskPriority Value, string Label);
 public sealed record ReminderOption(ReminderOffset Value, string Label);
 public sealed record SubtaskDraft(Guid Id, string Title, bool IsCompleted, DateTime? PlannedDate);
+public sealed record TaskTagDraft(string Name);

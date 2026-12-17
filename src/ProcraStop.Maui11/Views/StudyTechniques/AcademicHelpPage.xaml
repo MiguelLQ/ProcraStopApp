@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.StudyTechniques"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             x:Class="ProcraStop.Maui11.Views.StudyTechniques.AcademicHelpPage"
+             x:DataType="vm:AcademicHelpPageViewModel"
+             x:Name="PageRoot"
+             Title="Ayuda académica">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <Grid Margin="20,4,20,0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Ayuda académica" Style="{StaticResource HeadlineLargeStyle}"
+                       SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="Convierte una duda en un siguiente paso claro" Style="{StaticResource BodySmallStyle}" />
+            </VerticalStackLayout>
+            <Button Grid.Column="1" Text="Nueva" Style="{StaticResource PSButtonTextStyle}"
+                    Command="{Binding OpenFormCommand}" VerticalOptions="Center" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="20,0" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Border Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource WarningContainerLight}, Dark={StaticResource WarningContainerDark}}">
+                <VerticalStackLayout Spacing="2"><Label Text="{Binding PlannedCount}" Style="{StaticResource TitleMediumStyle}" /><Label Text="Por consultar" Style="{StaticResource LabelSmallStyle}" /></VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="1" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}">
+                <VerticalStackLayout Spacing="2"><Label Text="{Binding RequestedCount}" Style="{StaticResource TitleMediumStyle}" /><Label Text="En curso" Style="{StaticResource LabelSmallStyle}" /></VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="2" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SuccessContainerLight}, Dark={StaticResource SuccessContainerDark}}">
+                <VerticalStackLayout Spacing="2"><Label Text="{Binding ResolvedCount}" Style="{StaticResource TitleMediumStyle}" /><Label Text="Resueltas" Style="{StaticResource LabelSmallStyle}" /></VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="2" Margin="20,0" Spacing="8">
+            <Border IsVisible="{Binding HasPendingFollowUp}" Padding="12,8" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource WarningContainerLight}, Dark={StaticResource WarningContainerDark}}">
+                <Label Text="{Binding FollowUpText}" Style="{StaticResource LabelMediumStyle}" />
+            </Border>
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout Spacing="8">
+                    <common:PSChip Text="Pendientes" IsSelected="{Binding IsActiveFilter}" Command="{Binding SelectFilterCommand}" CommandParameter="active" />
+                    <common:PSChip Text="Por consultar" IsSelected="{Binding IsPlannedFilter}" Command="{Binding SelectFilterCommand}" CommandParameter="planned" />
+                    <common:PSChip Text="En curso" IsSelected="{Binding IsRequestedFilter}" Command="{Binding SelectFilterCommand}" CommandParameter="requested" />
+                    <common:PSChip Text="Resueltas" IsSelected="{Binding IsResolvedFilter}" Command="{Binding SelectFilterCommand}" CommandParameter="resolved" />
+                    <common:PSChip Text="Cerradas" IsSelected="{Binding IsClosedFilter}" Command="{Binding SelectFilterCommand}" CommandParameter="closed" />
+                </HorizontalStackLayout>
+            </ScrollView>
+            <Entry Text="{Binding SearchText}" Placeholder="Buscar tema, persona, curso o actividad" ClearButtonVisibility="WhileEditing" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Picker ItemsSource="{Binding Courses}" ItemDisplayBinding="{Binding Name}"
+                        SelectedItem="{Binding FilterCourse}" Title="Todos los cursos" />
+                <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                    <Label Text="Fecha" Style="{StaticResource LabelMediumStyle}" VerticalTextAlignment="Center" />
+                    <Switch IsToggled="{Binding UseDateFilter}" />
+                </HorizontalStackLayout>
+            </Grid>
+            <Grid IsVisible="{Binding UseDateFilter}" ColumnDefinitions="*,*" ColumnSpacing="12">
+                <DatePicker Date="{Binding FromDate}" />
+                <DatePicker Grid.Column="1" Date="{Binding ToDate}" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="3" Margin="20,0,20,20">
+            <RefreshView IsRefreshing="{Binding IsRefreshing, Mode=OneWay}" Command="{Binding RefreshCommand}"
+                         RefreshColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}">
+                <CollectionView ItemsSource="{Binding Requests}" SelectionMode="None" ItemSizingStrategy="MeasureFirstItem">
+                    <CollectionView.ItemsLayout><LinearItemsLayout Orientation="Vertical" ItemSpacing="12" /></CollectionView.ItemsLayout>
+                    <CollectionView.EmptyView>
+                        <common:PSEmptyState Glyph="{x:Static fonts:FluentUI.chat_bubbles_question_24_regular}"
+                                             Title="No hay consultas aquí"
+                                             Message="Prepara una duda concreta y elige a quién acudir."
+                                             ActionText="Nueva consulta"
+                                             Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.OpenFormCommand}" />
+                    </CollectionView.EmptyView>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HelpRequestCard">
+                            <Border Style="{StaticResource PSCardStyle}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.OpenDetailCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding Topic}" Style="{StaticResource TitleMediumStyle}" MaxLines="1" LineBreakMode="TailTruncation" />
+                                        <Grid Grid.Column="1">
+                                            <Border IsVisible="{Binding IsPlanned}" Padding="10,5" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource WarningContainerLight}, Dark={StaticResource WarningContainerDark}}"><Label Text="Por consultar" Style="{StaticResource LabelSmallStyle}" /></Border>
+                                            <Border IsVisible="{Binding IsRequested}" Padding="10,5" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}"><Label Text="En curso" Style="{StaticResource LabelSmallStyle}" /></Border>
+                                            <Border IsVisible="{Binding IsResolved}" Padding="10,5" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource SuccessContainerLight}, Dark={StaticResource SuccessContainerDark}}"><Label Text="Resuelta" Style="{StaticResource LabelSmallStyle}" /></Border>
+                                            <Border IsVisible="{Binding IsCancelled}" Padding="10,5" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource ErrorContainerLight}, Dark={StaticResource ErrorContainerDark}}"><Label Text="Cancelada" Style="{StaticResource LabelSmallStyle}" /></Border>
+                                            <Border IsVisible="{Binding IsArchived}" Padding="10,5" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}"><Label Text="Archivada" Style="{StaticResource LabelSmallStyle}" /></Border>
+                                        </Grid>
+                                    </Grid>
+                                    <Label Text="{Binding Question}" Style="{StaticResource BodyMediumStyle}" MaxLines="3" LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding ContextText}" Style="{StaticResource LabelMediumStyle}" MaxLines="2" LineBreakMode="TailTruncation" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding ChannelText}" Style="{StaticResource BodySmallStyle}" MaxLines="1" LineBreakMode="TailTruncation" />
+                                        <Label Grid.Column="1" Text="{Binding CreatedText}" Style="{StaticResource LabelSmallStyle}" />
+                                    </Grid>
+                                    <Label Text="{Binding StaleText}" IsVisible="{Binding IsStale}" Style="{StaticResource LabelMediumStyle}"
+                                           TextColor="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
+                                    <Button Text="Ya realicé la consulta" IsVisible="{Binding CanMarkRequested}" Style="{StaticResource PSButtonTextStyle}"
+                                            Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.MarkRequestedCommand}" CommandParameter="{Binding .}" HorizontalOptions="End" />
+                                    <Button Text="Marcar como resuelta" IsVisible="{Binding CanResolve}" Style="{StaticResource PSButtonTextStyle}"
+                                            Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ResolveCommand}" CommandParameter="{Binding .}" HorizontalOptions="End" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Button Text="Editar" Style="{StaticResource PSButtonTextStyle}"
+                                                Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.EditCommand}" CommandParameter="{Binding .}" HorizontalOptions="Start" />
+                                        <Button Grid.Column="1" Text="Reabrir" IsVisible="{Binding CanReopen}" Style="{StaticResource PSButtonTextStyle}"
+                                                Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReopenCommand}" CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </RefreshView>
+            <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Cargando consultas…" VerticalOptions="Start" />
+            <common:PSErrorState IsVisible="{Binding HasError}" Title="No pudimos cargar la ayuda académica"
+                                 Message="{Binding ErrorMessage}" RetryCommand="{Binding LoadCommand}" VerticalOptions="Center" />
+        </Grid>
+
+        <Grid Grid.RowSpan="4" IsVisible="{Binding IsFormOpen}"
+              BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+              Padding="20,12,20,24" RowDefinitions="Auto,*,Auto" ZIndex="10">
+            <Grid ColumnDefinitions="48,*,48">
+                <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent" SemanticProperties.Description="Cerrar formulario">
+                    <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding CloseFormCommand}" /></Border.GestureRecognizers>
+                    <Label Text="{x:Static fonts:FluentUI.dismiss_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                </Border>
+                <Label Grid.Column="1" Text="{Binding FormTitle}" Style="{StaticResource TitleLargeStyle}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+            </Grid>
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Spacing="18" Padding="0,16">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Haz tu duda específica" Style="{StaticResource HeadlineSmallStyle}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="Planear a quién preguntar reduce el tiempo bloqueado." Style="{StaticResource BodySmallStyle}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Curso" Style="{StaticResource LabelLargeStyle}" />
+                        <Picker ItemsSource="{Binding Courses}" ItemDisplayBinding="{Binding Name}"
+                                SelectedItem="{Binding SelectedCourse, Mode=TwoWay}" Title="Sin curso" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Actividad relacionada" Style="{StaticResource LabelLargeStyle}" />
+                        <Picker ItemsSource="{Binding Tasks}" ItemDisplayBinding="{Binding Title}"
+                                SelectedItem="{Binding SelectedTask, Mode=TwoWay}" Title="Sin actividad" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Tema" Style="{StaticResource LabelLargeStyle}" />
+                        <Entry Text="{Binding Topic}" Placeholder="Ej. Integrales por partes" MaxLength="200" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="¿Qué necesitas entender?" Style="{StaticResource LabelLargeStyle}" />
+                        <Editor Text="{Binding Question}" Placeholder="Describe la duda y qué intentaste…" MaxLength="2000" AutoSize="TextChanges" MinimumHeightRequest="112" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Recurso o persona" Style="{StaticResource LabelLargeStyle}" />
+                        <Picker ItemsSource="{Binding Channels}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedChannel}" Title="Selecciona una opción" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding NeedsContactName}">
+                        <Label Text="Nombre o contacto (opcional)" Style="{StaticResource LabelLargeStyle}" />
+                        <Entry Text="{Binding ContactName}" Placeholder="Ej. Profesora Ana" MaxLength="150" />
+                    </VerticalStackLayout>
+                    <Label Text="{Binding Feedback}" Style="{StaticResource BodySmallStyle}" />
+                </VerticalStackLayout>
+            </ScrollView>
+            <Button Grid.Row="2" Text="{Binding SaveButtonText}" Style="{StaticResource PSButtonPrimaryStyle}"
+                    Command="{Binding PlanCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}" />
+        </Grid>
+    </Grid>
+</ContentPage>

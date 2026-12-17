@@ -2,43 +2,56 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Settings"
-             xmlns:components="clr-namespace:ProcraStop.Maui11.Components.Buttons"
-             xmlns:sheets="clr-namespace:ProcraStop.Maui11.Components.Sheets"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
              x:Class="ProcraStop.Maui11.Views.Settings.SettingsPage"
              x:DataType="vm:SettingsPageViewModel"
              x:Name="PageRoot"
              Title="Ajustes">
 
-    <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource SpacingXL}">
-
-        <VerticalStackLayout Grid.Row="0" Spacing="{StaticResource SpacingXS}" Margin="15,0,15,0">
-            <Label Style="{StaticResource HeadlineLargeStyle}" Text="Ajustes" />
-            <Label Style="{StaticResource BodySmallStyle}" Text="Personaliza ProcraStop a tu ritmo." />
-        </VerticalStackLayout>
-
-        <Border Grid.Row="1"
-                Margin="15,0,15,0"
-                Style="{StaticResource PSCardStyle}"
-                VerticalOptions="Center">
-            <VerticalStackLayout Spacing="{StaticResource SpacingS}">
-                <Label Style="{StaticResource TitleMediumStyle}" Text="Ajustes en construcción" />
-                <Label Style="{StaticResource BodyMediumStyle}"
-                       Text="Aquí podrás elegir el tema (claro/oscuro/sistema), recordatorios y gestión de datos." />
+    <ScrollView>
+        <VerticalStackLayout Margin="20,4,20,32" Spacing="20">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Ajustes" Style="{StaticResource HeadlineLargeStyle}" SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="Personaliza ProcraStop a tu ritmo." Style="{StaticResource BodySmallStyle}" />
             </VerticalStackLayout>
-        </Border>
 
-        <!-- FAB flotante inferior derecho "+" (abre el Bottom Sheet de agregar) -->
-        <components:PSFab Grid.Row="1"
-                          HorizontalOptions="End"
-                          VerticalOptions="End"
-                          Margin="0,0,10,5"
-                          Command="{Binding OpenAddSheetCommand}"
-                          SemanticProperties.Description="Agregar elemento" />
-
-        <!-- Bottom Sheet "Agregar" embebido (último hijo = capa superior).
-             IsOpen vive en AddSheetViewModel; el overlay lo lee de su
-             BindingContext (ver PSAddSheet.xaml). -->
-        <sheets:PSAddSheet Grid.RowSpan="2"
-                           BindingContext="{Binding AddSheet}" />
-    </Grid>
+            <VerticalStackLayout Spacing="12">
+                <Label Text="Preferencias" Style="{StaticResource TitleMediumStyle}" SemanticProperties.HeadingLevel="Level2" />
+                <Border Style="{StaticResource PSCardStyle}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenNotificationsCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="48,*,24" ColumnSpacing="12">
+                        <Border Style="{StaticResource PSIconButtonStyle}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}">
+                            <Label Text="{x:Static fonts:FluentUI.alert_24_regular}"
+                                   FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22"
+                                   TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}"
+                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label Text="Notificaciones y recordatorios" Style="{StaticResource TitleMediumStyle}" />
+                            <Label Text="Permisos, precisión, canales e historial" Style="{StaticResource BodySmallStyle}" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Text="{x:Static fonts:FluentUI.chevron_right_24_regular}"
+                               FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
+                               VerticalTextAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource PSCardStyle}" Opacity="0.7">
+                    <Grid ColumnDefinitions="48,*" ColumnSpacing="12">
+                        <Border Style="{StaticResource PSIconButtonStyle}">
+                            <Label Text="{x:Static fonts:FluentUI.dark_theme_24_regular}"
+                                   FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22"
+                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label Text="Apariencia" Style="{StaticResource TitleMediumStyle}" />
+                            <Label Text="Próximamente" Style="{StaticResource BodySmallStyle}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

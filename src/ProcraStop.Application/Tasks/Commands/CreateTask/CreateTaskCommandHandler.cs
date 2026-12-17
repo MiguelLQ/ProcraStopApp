@@ -53,6 +53,7 @@ public sealed class CreateTaskCommandHandler
         // Aplicar reglas del dominio
         task.SetReminder(reminderDate);
         task.SetEstimatedMinutes(command.EstimatedMinutes);
+        task.SetTags(command.Tags);
         task.SetAcademicPlan(
             command.ActivityType,
             command.PlannedStartDate,

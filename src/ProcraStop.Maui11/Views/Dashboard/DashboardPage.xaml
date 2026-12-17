@@ -2,45 +2,170 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Dashboard"
-             xmlns:components="clr-namespace:ProcraStop.Maui11.Components.Buttons"
-             xmlns:sheets="clr-namespace:ProcraStop.Maui11.Components.Sheets"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:stress="clr-namespace:ProcraStop.Domain.Stress.Enums;assembly=ProcraStop.Domain"
              x:Class="ProcraStop.Maui11.Views.Dashboard.DashboardPage"
              x:DataType="vm:DashboardViewModel"
              x:Name="PageRoot"
              Title="Inicio">
 
-    <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource SpacingXL}">
+    <Grid>
+        <RefreshView IsRefreshing="{Binding IsRefreshing, Mode=TwoWay}"
+                     Command="{Binding RefreshCommand}"
+                     IsVisible="{Binding HasContent}">
+            <ScrollView>
+                <VerticalStackLayout Margin="{StaticResource SpacingScreen},0,{StaticResource SpacingScreen},{StaticResource SpacingScreenBottom}"
+                                     Spacing="{StaticResource SpacingXL}">
 
-        <!-- Saludo contextual (ux-guidelines §2) -->
-        <VerticalStackLayout Grid.Row="0" Spacing="{StaticResource SpacingXS}" Margin="15,0,15,0">
-            <Label Style="{StaticResource HeadlineLargeStyle}" Text="{Binding Greeting}" />
-            <Label Style="{StaticResource BodySmallStyle}" Text="Tu día, con calma y foco." />
-        </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="{StaticResource SpacingXS}">
+                        <Label Text="{Binding Greeting}" Style="{StaticResource HeadlineLargeStyle}"
+                               SemanticProperties.HeadingLevel="Level1" />
+                        <Label Text="{Binding TodayText}" Style="{StaticResource BodySmallStyle}" />
+                    </VerticalStackLayout>
 
-        <!-- Placeholder de resumen del día (será la hero card del Design System) -->
-        <Border Grid.Row="1"
-                Margin="15,0,15,0"
-                Style="{StaticResource PSCardStyle}"
-                VerticalOptions="Center">
-            <VerticalStackLayout Spacing="{StaticResource SpacingS}">
-                <Label Style="{StaticResource TitleMediumStyle}" Text="Panel en construcción" />
-                <Label Style="{StaticResource BodyMediumStyle}"
-                       Text="Aquí vivirá tu resumen del día: próxima tarea, progreso y check-in de estrés." />
-            </VerticalStackLayout>
-        </Border>
+                    <Border Style="{StaticResource PSCardHeroStyle}" Padding="{StaticResource SpacingXL}">
+                        <VerticalStackLayout Spacing="{StaticResource SpacingL}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+                                <VerticalStackLayout Spacing="{StaticResource SpacingXS}">
+                                    <Label Text="Tu día" Style="{StaticResource LabelMediumStyle}" />
+                                    <Label Text="{Binding TodaySummary}" Style="{StaticResource TitleMediumStyle}" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="1" Text="{Binding DailyProgressText}" Style="{StaticResource DisplayLargeStyle}" VerticalTextAlignment="Center" />
+                            </Grid>
+                            <ProgressBar Progress="{Binding DailyProgress}" HeightRequest="6"
+                                         ProgressColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+                                <Label Text="{Binding NextDueText}" Style="{StaticResource BodySmallStyle}" VerticalTextAlignment="Center" />
+                                <Button Grid.Column="1" Text="Empezar enfoque" Style="{StaticResource PSButtonPrimaryStyle}" Command="{Binding StartFocusCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
 
-        <!-- FAB flotante inferior derecho "+" (abre el Bottom Sheet de agregar) -->
-        <components:PSFab Grid.Row="1"
-                          HorizontalOptions="End"
-                          VerticalOptions="End"
-                          Margin="0,0,10,5"
-                          Command="{Binding OpenAddSheetCommand}"
-                          SemanticProperties.Description="Agregar tarea o hábito" />
+                    <Border Style="{StaticResource PSCardStyle}">
+                        <VerticalStackLayout Spacing="{StaticResource SpacingM}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+                                <VerticalStackLayout Spacing="{StaticResource SpacingXS}">
+                                    <Label Text="¿Cómo te sientes?" Style="{StaticResource TitleMediumStyle}" SemanticProperties.HeadingLevel="Level2" />
+                                    <Label Text="{Binding StressSummary}" Style="{StaticResource BodySmallStyle}" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" Style="{StaticResource PSBadgeSuccessStyle}" IsVisible="{Binding HasStressCheckIn}">
+                                    <Label Text="Registrado" Style="{StaticResource LabelSmallStyle}" />
+                                </Border>
+                            </Grid>
+                            <Grid IsVisible="{Binding IsStressCheckInVisible}" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="{StaticResource SpacingXS}"
+                                  IsEnabled="{Binding IsActionBusy, Converter={StaticResource InvertedBoolConverter}}">
+                                <Border Grid.Column="0" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Muy tranquilo">
+                                    <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding RegisterStressCommand}" CommandParameter="{x:Static stress:StressLevelInput.VeryLow}" /></Border.GestureRecognizers><Label Text="😌" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Tranquilo">
+                                    <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding RegisterStressCommand}" CommandParameter="{x:Static stress:StressLevelInput.Low}" /></Border.GestureRecognizers><Label Text="🙂" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Neutral">
+                                    <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding RegisterStressCommand}" CommandParameter="{x:Static stress:StressLevelInput.Medium}" /></Border.GestureRecognizers><Label Text="😐" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <Border Grid.Column="3" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Tenso">
+                                    <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding RegisterStressCommand}" CommandParameter="{x:Static stress:StressLevelInput.High}" /></Border.GestureRecognizers><Label Text="😟" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                                <Border Grid.Column="4" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Saturado">
+                                    <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding RegisterStressCommand}" CommandParameter="{x:Static stress:StressLevelInput.VeryHigh}" /></Border.GestureRecognizers><Label Text="😣" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                </Border>
+                            </Grid>
+                            <Label Text="Tranquilo  ·  Neutral  ·  Saturado" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" IsVisible="{Binding IsStressCheckInVisible}" />
+                        </VerticalStackLayout>
+                    </Border>
 
-        <!-- Bottom Sheet "Agregar" embebido (último hijo = capa superior).
-             IsOpen vive en AddSheetViewModel; el overlay lo lee de su
-             BindingContext (ver PSAddSheet.xaml). -->
-        <sheets:PSAddSheet Grid.RowSpan="2"
-                           BindingContext="{Binding AddSheet}" />
+                    <VerticalStackLayout IsVisible="{Binding HasNextTask}" Spacing="{StaticResource SpacingS}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Siguiente acción" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" />
+                            <Button Grid.Column="1" Text="Ver todas" Style="{StaticResource PSButtonTextStyle}" Command="{Binding OpenTasksCommand}" />
+                        </Grid>
+                        <Border Style="{StaticResource PSCardStyle}">
+                            <VerticalStackLayout Spacing="{StaticResource SpacingM}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+                                    <VerticalStackLayout Spacing="{StaticResource SpacingXS}">
+                                        <Label Text="{Binding NextTask.Title}" Style="{StaticResource TitleMediumStyle}" MaxLines="2" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding NextTask.Meta}" Style="{StaticResource BodySmallStyle}" />
+                                    </VerticalStackLayout>
+                                    <Border Grid.Column="1" Style="{StaticResource PSBadgeWarningStyle}"><Label Text="{Binding NextTask.DueText}" Style="{StaticResource LabelSmallStyle}" /></Border>
+                                </Grid>
+                                <Button Text="Ver actividad" Style="{StaticResource PSButtonSecondaryStyle}" Command="{Binding OpenNextTaskCommand}" HorizontalOptions="End" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout IsVisible="{Binding HasPendingHabits}" Spacing="{StaticResource SpacingS}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Hábitos pendientes" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" />
+                            <Button Grid.Column="1" Text="Ver hábitos" Style="{StaticResource PSButtonTextStyle}" Command="{Binding OpenHabitsCommand}" />
+                        </Grid>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding PendingHabits}" Spacing="{StaticResource SpacingM}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DashboardHabitItem">
+                                    <Border Style="{StaticResource PSCardStyle}">
+                                        <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+                                            <Border Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Completar hábito">
+                                                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Path=BindingContext.CompleteHabitCommand, Source={x:Reference PageRoot}}" CommandParameter="{Binding .}" /></Border.GestureRecognizers>
+                                                <Label Text="{x:Static fonts:FluentUI.checkmark_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                            </Border>
+                                            <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource BodyLargeStyle}" VerticalTextAlignment="Center" MaxLines="2" />
+                                            <Label Grid.Column="2" Text="{Binding ProgressText}" Style="{StaticResource LabelMediumStyle}" VerticalTextAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <common:PSEmptyState IsVisible="{Binding IsNewUser}"
+                                         Glyph="{x:Static fonts:FluentUI.sparkle_24_regular}"
+                                         Title="Construye un día a tu medida"
+                                         Message="Crea una actividad o empieza con un hábito pequeño."
+                                         ActionText="Crear primera actividad"
+                                         Command="{Binding CreateTaskCommand}" />
+
+                    <VerticalStackLayout Spacing="{StaticResource SpacingM}">
+                        <Border Style="{StaticResource PSCardStyle}">
+                            <VerticalStackLayout Spacing="{StaticResource SpacingM}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+                                    <VerticalStackLayout Spacing="{StaticResource SpacingXS}">
+                                        <Label Text="{Binding CoachTone}" Style="{StaticResource LabelMediumStyle}" />
+                                        <Label Text="{Binding CoachMessage}" Style="{StaticResource TitleMediumStyle}" />
+                                    </VerticalStackLayout>
+                                    <Border Grid.Column="1" Style="{StaticResource PSBadgePrimaryStyle}"><Label Text="{Binding SystemStateText}" Style="{StaticResource LabelSmallStyle}" /></Border>
+                                </Grid>
+                                <Label Text="{Binding CoachReason}" Style="{StaticResource BodySmallStyle}" />
+                                <Border Padding="{StaticResource SpacingM}" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}">
+                                    <Label Text="{Binding CoachAction}" Style="{StaticResource BodyMediumStyle}" />
+                                </Border>
+                                <Label Text="{Binding TrendText}" Style="{StaticResource LabelMediumStyle}" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border Style="{StaticResource PSCardStyle}" SemanticProperties.Description="Abrir motivación y progreso">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenMotivationCommand}" /></Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="48,*,24" ColumnSpacing="{StaticResource SpacingM}"><Label Text="{x:Static fonts:FluentUI.sparkle_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" /><VerticalStackLayout Grid.Column="1" Spacing="{StaticResource SpacingXS}"><Grid ColumnDefinitions="*,Auto"><Label Text="Motivación y progreso" Style="{StaticResource TitleMediumStyle}" /><Label Grid.Column="1" Text="{Binding MotivationBalanceText}" Style="{StaticResource LabelMediumStyle}" /></Grid><ProgressBar Progress="{Binding MotivationProgress}" HeightRequest="8" /><Label Text="{Binding MotivationNextText}" Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout><Label Grid.Column="2" Text="{x:Static fonts:FluentUI.chevron_right_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20" VerticalTextAlignment="Center" /></Grid>
+                        </Border>
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource SpacingS}">
+                            <Border Style="{StaticResource PSCardStyle}" SemanticProperties.Description="Crear tarea">
+                                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding CreateTaskCommand}" /></Border.GestureRecognizers><VerticalStackLayout Spacing="{StaticResource SpacingXS}" HorizontalOptions="Center"><Label Text="{x:Static fonts:FluentUI.add_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" /><Label Text="Tarea" Style="{StaticResource LabelMediumStyle}" /></VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource PSCardStyle}" SemanticProperties.Description="Abrir hábitos">
+                                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenHabitsCommand}" /></Border.GestureRecognizers><VerticalStackLayout Spacing="{StaticResource SpacingXS}" HorizontalOptions="Center"><Label Text="{x:Static fonts:FluentUI.arrow_repeat_all_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" /><Label Text="Hábitos" Style="{StaticResource LabelMediumStyle}" /></VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource PSCardStyle}" SemanticProperties.Description="Abrir ayuda académica">
+                                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenAcademicHelpCommand}" /></Border.GestureRecognizers><VerticalStackLayout Spacing="{StaticResource SpacingXS}" HorizontalOptions="Center"><Label Text="{x:Static fonts:FluentUI.chat_bubbles_question_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" /><Label Text="Ayuda" Style="{StaticResource LabelMediumStyle}" /></VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                        <Label Text="{Binding ActionMessage}" Style="{StaticResource BodySmallStyle}" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+
+        <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Preparando tu día…" VerticalOptions="Start" />
+        <common:PSErrorState IsVisible="{Binding HasError}" Title="No pudimos preparar tu inicio"
+                             Message="{Binding ErrorMessage}" RetryCommand="{Binding LoadCommand}" VerticalOptions="Center" />
     </Grid>
 </ContentPage>

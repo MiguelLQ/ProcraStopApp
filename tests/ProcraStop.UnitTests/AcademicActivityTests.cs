@@ -88,6 +88,7 @@ public sealed class AcademicActivityTests
         task.SetAcademicPlan(AcademicActivityType.Deliverable, due.AddDays(-5).Date,
             "Abrir el documento", due.AddDays(-1).Date);
         task.AddSubtask("Borrador", plannedDate: due.AddDays(-3).Date);
+        task.SetTags(["#Urgente", "biblioteca"]);
 
         using (var db = new AppDbContext(options))
         {
@@ -104,7 +105,20 @@ public sealed class AcademicActivityTests
             Assert.Equal(due.AddDays(-5).Date, restored.PlannedStartDate);
             Assert.Equal(due.AddDays(-1).Date, restored.PlannedReviewDate);
             Assert.Equal(due.AddDays(-3).Date, restored.Subtasks.Single().PlannedDate);
+            Assert.Equal(["Urgente", "biblioteca"], restored.Tags);
         }
+    }
+
+    [Fact]
+    public void Tags_are_normalized_deduplicated_and_limited()
+    {
+        var task = NewTask(DateTime.Today.AddDays(1));
+
+        task.SetTags([" #Examen ", "examen", "uno", "dos", "tres", "cuatro", "cinco", "seis"]);
+
+        Assert.Equal(6, task.Tags.Count);
+        Assert.Equal("Examen", task.Tags.First());
+        Assert.Single(task.Tags, x => string.Equals(x, "examen", StringComparison.OrdinalIgnoreCase));
     }
 
     private static StudyTask NewTask(DateTime dueDate) =>

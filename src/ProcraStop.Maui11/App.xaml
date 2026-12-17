@@ -2,9 +2,11 @@
 <!-- Orden de merge: los tokens (Spacing/Shapes) preceden a los estilos que
      los consumen con StaticResource. -->
 <Application xmlns:local="clr-namespace:ProcraStop.Maui11"
+             xmlns:converters="clr-namespace:ProcraStop.Maui11.Services.Converters"
              x:Class="ProcraStop.Maui11.App">
     <Application.Resources>
         <ResourceDictionary>
+            <converters:InvertedBoolConverter x:Key="InvertedBoolConverter" />
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
                 <ResourceDictionary Source="Resources/Styles/Typography.xaml" />

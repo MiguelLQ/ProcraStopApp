@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Motivation"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             x:Class="ProcraStop.Maui11.Views.Motivation.MotivationPage"
+             x:DataType="vm:MotivationPageViewModel" x:Name="PageRoot"
+             Title="Motivación y progreso" Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource SpacingM}">
+        <Grid Margin="20,4,20,0" ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource SpacingM}">
+            <VerticalStackLayout Spacing="{StaticResource SpacingXS}"><Label Text="Motivación y progreso" Style="{StaticResource HeadlineLargeStyle}" SemanticProperties.HeadingLevel="Level1" /><Label Text="Reconoce tu avance sin presión ni castigos." Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout>
+            <Button Grid.Column="1" Text="Nueva" Command="{Binding OpenFormCommand}" Style="{StaticResource PSButtonTextStyle}" />
+        </Grid>
+        <Grid Grid.Row="1" Margin="20,0,20,24">
+            <RefreshView IsVisible="{Binding HasContent}" IsRefreshing="{Binding IsRefreshing, Mode=TwoWay}" Command="{Binding RefreshCommand}">
+                <CollectionView ItemsSource="{Binding History}" SelectionMode="None" ItemSizingStrategy="MeasureFirstItem">
+                    <CollectionView.Header>
+                        <VerticalStackLayout Spacing="{StaticResource SpacingXL}" Padding="0,0,0,20">
+                            <Border Style="{StaticResource PSCardHeroStyle}"><VerticalStackLayout Spacing="{StaticResource SpacingM}"><Grid ColumnDefinitions="*,Auto"><VerticalStackLayout Spacing="{StaticResource SpacingXS}"><Label Text="Tu saldo" Style="{StaticResource LabelMediumStyle}" /><Label Text="{Binding BalanceText}" Style="{StaticResource DisplayLargeStyle}" /></VerticalStackLayout><Label Grid.Column="1" Text="{x:Static fonts:FluentUI.sparkle_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="28" VerticalTextAlignment="Center" /></Grid><Label Text="{Binding TodayText}" Style="{StaticResource BodyMediumStyle}" /></VerticalStackLayout></Border>
+                            <VerticalStackLayout Spacing="{StaticResource SpacingS}"><Label Text="Próxima recompensa" Style="{StaticResource TitleLargeStyle}" /><Label Text="{Binding NextRewardText}" Style="{StaticResource TitleMediumStyle}" /><ProgressBar Progress="{Binding NextProgress}" HeightRequest="8" /><Label Text="{Binding NextRewardDetail}" Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout>
+                            <VerticalStackLayout Spacing="{StaticResource SpacingM}"><Label Text="Tus recompensas" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" /><VerticalStackLayout BindableLayout.ItemsSource="{Binding Rewards}" Spacing="{StaticResource SpacingM}"><BindableLayout.ItemTemplate><DataTemplate x:DataType="vm:RewardCard"><Border Style="{StaticResource PSCardStyle}"><Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource SpacingM}"><Label Text="{Binding Name}" Style="{StaticResource TitleMediumStyle}" /><Label Grid.Column="1" Text="{Binding CostText}" Style="{StaticResource LabelMediumStyle}" /><HorizontalStackLayout Grid.Row="1" Grid.ColumnSpan="2" HorizontalOptions="End" Spacing="{StaticResource SpacingS}"><Button Text="Archivar" Style="{StaticResource PSButtonTextStyle}" Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ArchiveCommand}" CommandParameter="{Binding .}" /><Button Text="Canjear" Style="{StaticResource PSButtonSecondaryStyle}" IsEnabled="{Binding CanRedeem}" Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.RedeemCommand}" CommandParameter="{Binding .}" /></HorizontalStackLayout></Grid></Border></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout></VerticalStackLayout>
+                            <Label Text="Historial de progreso" Style="{StaticResource TitleLargeStyle}" SemanticProperties.HeadingLevel="Level2" />
+                            <Label Text="{Binding Feedback}" Style="{StaticResource BodySmallStyle}" />
+                        </VerticalStackLayout>
+                    </CollectionView.Header>
+                    <CollectionView.ItemsLayout><LinearItemsLayout Orientation="Vertical" ItemSpacing="8" /></CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate><DataTemplate x:DataType="vm:ProgressRow"><Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Padding="0,8"><Label Text="{Binding Description}" Style="{StaticResource BodyMediumStyle}" /><Label Grid.Column="1" Text="{Binding PointsText}" Style="{StaticResource LabelLargeStyle}" TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" /><Label Grid.Row="1" Text="{Binding DateText}" Style="{StaticResource LabelSmallStyle}" /></Grid></DataTemplate></CollectionView.ItemTemplate>
+                </CollectionView>
+            </RefreshView>
+            <common:PSEmptyState IsVisible="{Binding IsEmpty}" Glyph="{x:Static fonts:FluentUI.sparkle_24_regular}" Title="Tu progreso empieza aquí" Message="Crea una recompensa y completa actividades para acercarte a ella." ActionText="Crear recompensa" Command="{Binding OpenFormCommand}" />
+            <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Cargando tu progreso…" VerticalOptions="Start" />
+            <common:PSErrorState IsVisible="{Binding HasError}" Title="No pudimos cargar tu progreso" Message="{Binding ErrorMessage}" RetryCommand="{Binding LoadCommand}" />
+        </Grid>
+        <Grid Grid.RowSpan="2" IsVisible="{Binding IsFormOpen}" Padding="20,12,20,24" RowDefinitions="Auto,*,Auto" ZIndex="10" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+            <Grid ColumnDefinitions="48,*,48"><Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent" SemanticProperties.Description="Cerrar"><Border.GestureRecognizers><TapGestureRecognizer Command="{Binding CloseFormCommand}" /></Border.GestureRecognizers><Label Text="{x:Static fonts:FluentUI.dismiss_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="22" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" /></Border><Label Grid.Column="1" Text="Nueva recompensa" Style="{StaticResource TitleLargeStyle}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" /></Grid>
+            <VerticalStackLayout Grid.Row="1" Padding="0,24" Spacing="{StaticResource SpacingL}"><Label Text="Elige algo que te motive" Style="{StaticResource HeadlineSmallStyle}" /><Entry Text="{Binding RewardName}" Placeholder="Ej. Una tarde libre" MaxLength="160" /><Entry Text="{Binding RewardCostText}" Placeholder="Costo en puntos (mínimo 10)" Keyboard="Numeric" MaxLength="5" /><Label Text="{Binding Feedback}" Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout>
+            <Button Grid.Row="2" Text="Crear recompensa" Command="{Binding CreateRewardCommand}" Style="{StaticResource PSButtonPrimaryStyle}" />
+        </Grid>
+    </Grid>
+</ContentPage>

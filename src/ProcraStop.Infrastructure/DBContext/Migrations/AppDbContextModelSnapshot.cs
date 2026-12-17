@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261121031319_InitialNet11";
+    public override string LastMigrationId => "20261127015611_AddMotivationAndRewards";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -101,6 +101,49 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Courses");
+            });
+
+        modelBuilder.Entity("ProcraStop.Infrastructure.Collaboration.Persistence.CollaborativeProjectEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AssignmentsJson")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[]");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("DueDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsArchived")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Objective")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ParticipantsJson")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[]");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IsArchived", "DueDate");
+
+                b.ToTable("CollaborativeProjects");
             });
 
         modelBuilder.Entity("ProcraStop.Infrastructure.Dashboard.Persistence.Entities.SystemSnapshotEntity", b =>
@@ -199,6 +242,102 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("HabitLogs");
             });
 
+        modelBuilder.Entity("ProcraStop.Infrastructure.Motivation.Persistence.ProgressEventEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("OccurredAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Points")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SourceKey")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OccurredAtUtc");
+
+                b.HasIndex("Source", "SourceKey", "Kind")
+                    .IsUnique();
+
+                b.ToTable("ProgressEvents");
+            });
+
+        modelBuilder.Entity("ProcraStop.Infrastructure.Motivation.Persistence.RewardEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Cost")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IsActive", "Cost");
+
+                b.ToTable("Rewards");
+            });
+
+        modelBuilder.Entity("ProcraStop.Infrastructure.Motivation.Persistence.RewardRedemptionEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Cost")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("RedeemedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("RewardId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RewardName")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RedeemedAtUtc");
+
+                b.ToTable("RewardRedemptions");
+            });
+
         modelBuilder.Entity("ProcraStop.Infrastructure.Stress.Persistence.Entities.StressRecordEntity", b =>
             {
                 b.Property<Guid>("Id")
@@ -244,15 +383,40 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAtUtc")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("HistoryJson")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[]");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Question")
                     .IsRequired()
                     .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("ReminderAtUtc")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime?>("RequestedAtUtc")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime?>("ResolvedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ResourceUsed")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Response")
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Solution")
+                    .HasMaxLength(2000)
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Status")
@@ -515,6 +679,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Status")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("TagsText")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("");
 
                 b.Property<string>("Title")
                     .IsRequired()

@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.Academic"
+             xmlns:dto="clr-namespace:ProcraStop.Application.Academic.DTOs;assembly=ProcraStop.Application"
+             xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common"
+             xmlns:indicators="clr-namespace:ProcraStop.Maui11.Components.Indicators"
+             xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             x:Class="ProcraStop.Maui11.Views.Academic.AcademicPage"
+             x:DataType="vm:AcademicPageViewModel"
+             x:Name="PageRoot"
+             Title="Cursos y horarios">
+
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <Grid Grid.Row="0" Margin="20,4,20,0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Cursos y horarios" Style="{StaticResource HeadlineLargeStyle}"
+                       SemanticProperties.HeadingLevel="Level1" />
+                <Label Text="Organiza tu semana académica" Style="{StaticResource BodySmallStyle}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1" Spacing="0" HorizontalOptions="Center">
+                <Label Text="{Binding CourseCount}" Style="{StaticResource TitleMediumStyle}" HorizontalTextAlignment="Center" />
+                <Label Text="cursos" Style="{StaticResource LabelSmallStyle}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2" Spacing="0" HorizontalOptions="Center">
+                <Label Text="{Binding WeeklyClassCount}" Style="{StaticResource TitleMediumStyle}" HorizontalTextAlignment="Center" />
+                <Label Text="clases" Style="{StaticResource LabelSmallStyle}" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="20,0" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Border Padding="12,8" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceContainerLight}, Dark={StaticResource SurfaceContainerDark}}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SelectSectionCommand}" CommandParameter="courses" />
+                </Border.GestureRecognizers>
+                <Label x:Name="CoursesTabLabel" Text="Cursos" Style="{StaticResource LabelLargeStyle}" HorizontalTextAlignment="Center" />
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsCoursesSelected}" Value="True">
+                        <Setter Property="BackgroundColor">
+                            <Setter.Value><AppThemeBinding Light="{StaticResource PrimaryLight}" Dark="{StaticResource PrimaryDark}" /></Setter.Value>
+                        </Setter>
+                        <Setter TargetName="CoursesTabLabel" Property="Label.TextColor" Value="{StaticResource OnPrimary}" />
+                    </DataTrigger>
+                </Border.Triggers>
+            </Border>
+            <Border Grid.Column="1" Padding="12,8" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceContainerLight}, Dark={StaticResource SurfaceContainerDark}}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SelectSectionCommand}" CommandParameter="schedule" />
+                </Border.GestureRecognizers>
+                <Label x:Name="ScheduleTabLabel" Text="Horario" Style="{StaticResource LabelLargeStyle}" HorizontalTextAlignment="Center" />
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsScheduleSelected}" Value="True">
+                        <Setter Property="BackgroundColor">
+                            <Setter.Value><AppThemeBinding Light="{StaticResource PrimaryLight}" Dark="{StaticResource PrimaryDark}" /></Setter.Value>
+                        </Setter>
+                        <Setter TargetName="ScheduleTabLabel" Property="Label.TextColor" Value="{StaticResource OnPrimary}" />
+                    </DataTrigger>
+                </Border.Triggers>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="20,0">
+            <indicators:PSLoadingState IsVisible="{Binding IsLoading}" Message="Cargando planificación…" VerticalOptions="Start" />
+            <common:PSErrorState IsVisible="{Binding HasError}"
+                                 Title="No pudimos cargar tu planificación"
+                                 Message="Tus datos siguen seguros. Inténtalo nuevamente."
+                                 RetryCommand="{Binding LoadCommand}" VerticalOptions="Center" />
+
+            <Grid IsVisible="{Binding IsCoursesSelected}" RowDefinitions="Auto,*" RowSpacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Tus cursos" Style="{StaticResource TitleMediumStyle}" SemanticProperties.HeadingLevel="Level2" />
+                    <Button Grid.Column="1" Text="Nuevo curso" Style="{StaticResource PSButtonTextStyle}"
+                            Command="{Binding OpenCourseFormCommand}" />
+                </Grid>
+                <RefreshView Grid.Row="1" IsRefreshing="{Binding IsRefreshing, Mode=TwoWay}"
+                             Command="{Binding RefreshCommand}"
+                             RefreshColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}">
+                    <CollectionView ItemsSource="{Binding Courses}" SelectionMode="None" ItemSizingStrategy="MeasureFirstItem">
+                        <CollectionView.ItemsLayout><LinearItemsLayout Orientation="Vertical" ItemSpacing="12" /></CollectionView.ItemsLayout>
+                        <CollectionView.EmptyView>
+                            <common:PSEmptyState Glyph="{x:Static fonts:FluentUI.book_24_regular}"
+                                                 Title="Aún no tienes cursos"
+                                                 Message="Agrega tu primer curso para organizar tareas y clases."
+                                                 ActionText="Crear curso" Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.OpenCourseFormCommand}" />
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="dto:CourseDto">
+                                <Border Style="{StaticResource PSCardStyle}" SemanticProperties.Description="{Binding Name}">
+                                    <Grid ColumnDefinitions="6,*,48,48" ColumnSpacing="8">
+                                        <BoxView Color="{Binding Color}" CornerRadius="3" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                            <Label Text="{Binding Name}" Style="{StaticResource TitleMediumStyle}" MaxLines="1" LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding Description, TargetNullValue='Sin descripción'}"
+                                                   Style="{StaticResource BodySmallStyle}" MaxLines="2" LineBreakMode="TailTruncation" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="2" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Solicitar ayuda sobre este curso">
+                                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.OpenAcademicHelpCommand}" CommandParameter="{Binding .}" /></Border.GestureRecognizers>
+                                            <Label Text="{x:Static fonts:FluentUI.chat_bubbles_question_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                        </Border>
+                                        <Border Grid.Column="3" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Editar curso">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.EditCourseCommand}"
+                                                                      CommandParameter="{Binding .}" />
+                                            </Border.GestureRecognizers>
+                                            <Label Text="{x:Static fonts:FluentUI.edit_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}"
+                                                   FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </RefreshView>
+            </Grid>
+
+            <Grid IsVisible="{Binding IsScheduleSelected}" RowDefinitions="64,Auto,*" RowSpacing="12">
+                <CollectionView ItemsSource="{Binding Days}" SelectionMode="None" HorizontalScrollBarVisibility="Never">
+                    <CollectionView.ItemsLayout><GridItemsLayout Orientation="Vertical" Span="7" HorizontalItemSpacing="4" /></CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AcademicDayOption">
+                            <Border HeightRequest="60" Padding="4" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="Transparent">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectDayCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Grid RowDefinitions="Auto,*,4" RowSpacing="2">
+                                    <Label x:Name="DayNameLabel" Text="{Binding ShortName}" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                                    <Label x:Name="DayNumberLabel" Grid.Row="1" Text="{Binding DayNumber}" Style="{StaticResource BodyMediumStyle}"
+                                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                    <BoxView Grid.Row="2" WidthRequest="16" HeightRequest="4" CornerRadius="2" HorizontalOptions="Center"
+                                             IsVisible="{Binding HasClasses}"
+                                             Color="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                                </Grid>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="BackgroundColor"><Setter.Value><AppThemeBinding Light="{StaticResource PrimaryLight}" Dark="{StaticResource PrimaryDark}" /></Setter.Value></Setter>
+                                        <Setter TargetName="DayNameLabel" Property="Label.TextColor" Value="{StaticResource OnPrimary}" />
+                                        <Setter TargetName="DayNumberLabel" Property="Label.TextColor" Value="{StaticResource OnPrimary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding SelectedDayTitle}" Style="{StaticResource TitleMediumStyle}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="{Binding DaySummary}" Style="{StaticResource LabelSmallStyle}" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="Programar" Style="{StaticResource PSButtonTextStyle}"
+                            Command="{Binding OpenScheduleFormCommand}" />
+                </Grid>
+                <CollectionView Grid.Row="2" ItemsSource="{Binding DaySchedules}" SelectionMode="None" ItemSizingStrategy="MeasureFirstItem">
+                    <CollectionView.ItemsLayout><LinearItemsLayout Orientation="Vertical" ItemSpacing="12" /></CollectionView.ItemsLayout>
+                    <CollectionView.EmptyView>
+                        <common:PSEmptyState Glyph="{x:Static fonts:FluentUI.calendar_empty_24_regular}"
+                                             Title="Sin clases este día" Message="Aprovecha el espacio o programa una clase."
+                                             ActionText="Programar clase" Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.OpenScheduleFormCommand}" />
+                    </CollectionView.EmptyView>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="dto:ClassScheduleDto">
+                            <Border Style="{StaticResource PSCardStyle}">
+                                <Grid ColumnDefinitions="6,*,48" ColumnSpacing="12">
+                                    <BoxView Color="{Binding CourseColor}" CornerRadius="3" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                        <Label Text="{Binding CourseName}" Style="{StaticResource TitleMediumStyle}" />
+                                        <Label Text="{Binding TimeRangeText}" Style="{StaticResource BodySmallStyle}"
+                                               TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                                        <Label Text="{Binding Classroom, TargetNullValue='Aula sin definir'}" Style="{StaticResource LabelSmallStyle}" />
+                                    </VerticalStackLayout>
+                                    <Border Grid.Column="2" Style="{StaticResource PSIconButtonStyle}" SemanticProperties.Description="Editar clase">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.EditScheduleCommand}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Label Text="{x:Static fonts:FluentUI.edit_24_regular}" FontFamily="{x:Static fonts:FluentUI.FontFamily}"
+                                               FontSize="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+
+            <ScrollView IsVisible="{Binding IsCourseFormOpen}" ZIndex="2"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                <VerticalStackLayout Spacing="20" Padding="0,4,0,32">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding CourseFormTitle}" Style="{StaticResource TitleLargeStyle}" />
+                        <Button Grid.Column="1" Text="Cerrar" Style="{StaticResource PSButtonTextStyle}" Command="{Binding CloseFormsCommand}" />
+                    </Grid>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Nombre" Style="{StaticResource LabelLargeStyle}" />
+                        <Entry Text="{Binding CourseName, Mode=TwoWay}" Placeholder="Ej. Matemática aplicada" Style="{StaticResource PSInputStyle}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Descripción opcional" Style="{StaticResource LabelLargeStyle}" />
+                        <Editor Text="{Binding CourseDescription, Mode=TwoWay}" Placeholder="¿Qué estudiarás en este curso?" AutoSize="TextChanges" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Color de identificación" Style="{StaticResource LabelLargeStyle}" />
+                        <CollectionView ItemsSource="{Binding Colors}" ItemsLayout="HorizontalList" HeightRequest="56" SelectionMode="Single"
+                                        SelectedItem="{Binding SelectedColor, Mode=TwoWay}" HorizontalScrollBarVisibility="Never">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CourseColorOption">
+                                    <Border WidthRequest="48" HeightRequest="48" Margin="0,0,8,0" Padding="8"
+                                            StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}"
+                                            StrokeShape="RoundRectangle 24">
+                                        <BoxView Color="{Binding Hex}" CornerRadius="16" />
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                    <Button Text="Guardar curso" Style="{StaticResource PSButtonPrimaryStyle}" Command="{Binding SaveCourseCommand}" />
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <ScrollView IsVisible="{Binding IsScheduleFormOpen}" ZIndex="2"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                <VerticalStackLayout Spacing="20" Padding="0,4,0,32">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding ScheduleFormTitle}" Style="{StaticResource TitleLargeStyle}" />
+                        <Button Grid.Column="1" Text="Cerrar" Style="{StaticResource PSButtonTextStyle}" Command="{Binding CloseFormsCommand}" />
+                    </Grid>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Curso" Style="{StaticResource LabelLargeStyle}" />
+                        <Picker ItemsSource="{Binding Courses}" ItemDisplayBinding="{Binding Name}"
+                                SelectedItem="{Binding SelectedCourse, Mode=TwoWay}" />
+                    </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Inicio" Style="{StaticResource LabelLargeStyle}" />
+                            <TimePicker Time="{Binding StartTime, Mode=TwoWay}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="8">
+                            <Label Text="Fin" Style="{StaticResource LabelLargeStyle}" />
+                            <TimePicker Time="{Binding EndTime, Mode=TwoWay}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Aula" Style="{StaticResource LabelLargeStyle}" />
+                            <Entry Text="{Binding Classroom, Mode=TwoWay}" Placeholder="Ej. B-204" Style="{StaticResource PSInputStyle}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="8">
+                            <Label Text="Docente" Style="{StaticResource LabelLargeStyle}" />
+                            <Entry Text="{Binding Instructor, Mode=TwoWay}" Placeholder="Opcional" Style="{StaticResource PSInputStyle}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Recordatorio (minutos antes)" Style="{StaticResource LabelLargeStyle}" />
+                        <Picker ItemsSource="{Binding ReminderOptions}" SelectedItem="{Binding SelectedReminder, Mode=TwoWay}" />
+                    </VerticalStackLayout>
+                    <Button Text="Guardar clase" Style="{StaticResource PSButtonPrimaryStyle}" Command="{Binding SaveScheduleCommand}" />
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <Border IsVisible="{Binding HasActionMessage}" VerticalOptions="Start" Margin="0,4" Padding="12,8"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource ErrorContainerLight}, Dark={StaticResource ErrorContainerDark}}">
+                <Label Text="{Binding ActionMessage}" Style="{StaticResource BodySmallStyle}"
+                       TextColor="{AppThemeBinding Light={StaticResource ErrorLight}, Dark={StaticResource ErrorDark}}" />
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

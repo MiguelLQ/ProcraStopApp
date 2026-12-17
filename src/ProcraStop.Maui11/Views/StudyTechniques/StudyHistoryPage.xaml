@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ProcraStop.Maui11.ViewModels.StudyTechniques" xmlns:common="clr-namespace:ProcraStop.Maui11.Components.Common" xmlns:fonts="clr-namespace:ProcraStop.Maui11.Resources.Fonts"
+             x:Class="ProcraStop.Maui11.Views.StudyTechniques.StudyHistoryPage" x:DataType="vm:StudyHistoryPageViewModel" x:Name="PageRoot" Title="Historial de estudio">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14" Margin="20,4,20,20">
+        <VerticalStackLayout Spacing="4"><Label Text="Tu progreso" Style="{StaticResource HeadlineLargeStyle}" SemanticProperties.HeadingLevel="Level1" /><Label Text="Sesiones reales, sin métricas decorativas." Style="{StaticResource BodySmallStyle}" /></VerticalStackLayout>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Border Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}"><VerticalStackLayout Spacing="2"><Label Text="{Binding SessionsThisWeek}" Style="{StaticResource TitleMediumStyle}" /><Label Text="Sesiones" Style="{StaticResource LabelSmallStyle}" /></VerticalStackLayout></Border>
+            <Border Grid.Column="1" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource SuccessContainerLight}, Dark={StaticResource SuccessContainerDark}}"><VerticalStackLayout Spacing="2"><Label Text="{Binding MinutesThisWeek}" Style="{StaticResource TitleMediumStyle}" /><Label Text="Minutos" Style="{StaticResource LabelSmallStyle}" /></VerticalStackLayout></Border>
+            <Border Grid.Column="2" Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{AppThemeBinding Light={StaticResource WarningContainerLight}, Dark={StaticResource WarningContainerDark}}"><VerticalStackLayout Spacing="2"><Label Text="{Binding AverageProgress, StringFormat='{0}%'}" Style="{StaticResource TitleMediumStyle}" /><Label Text="Avance" Style="{StaticResource LabelSmallStyle}" /></VerticalStackLayout></Border>
+        </Grid>
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing, Mode=TwoWay}" Command="{Binding RefreshCommand}">
+            <CollectionView ItemsSource="{Binding Sessions}" SelectionMode="None" ItemSizingStrategy="MeasureFirstItem">
+                <CollectionView.Header><Label Text="{Binding MostUsedTechnique, StringFormat='Más usada: {0}'}" Style="{StaticResource LabelLargeStyle}" Margin="0,0,0,12" /></CollectionView.Header>
+                <CollectionView.ItemsLayout><LinearItemsLayout Orientation="Vertical" ItemSpacing="12" /></CollectionView.ItemsLayout>
+                <CollectionView.EmptyView><common:PSEmptyState Glyph="{x:Static fonts:FluentUI.history_24_regular}" Title="Aún no hay sesiones" Message="Completa un bloque Pomodoro para empezar tu historial." /></CollectionView.EmptyView>
+                <CollectionView.ItemTemplate><DataTemplate x:DataType="vm:StudySessionCard"><Border Style="{StaticResource PSCardStyle}"><VerticalStackLayout Spacing="8"><Grid ColumnDefinitions="*,Auto"><Label Text="{Binding Topic}" Style="{StaticResource TitleMediumStyle}" MaxLines="1" LineBreakMode="TailTruncation" /><Border Grid.Column="1" Style="{StaticResource PSBadgePrimaryStyle}"><Label Text="{Binding Duration}" Style="{StaticResource LabelSmallStyle}" /></Border></Grid><Label Text="{Binding Technique}" Style="{StaticResource LabelLargeStyle}" /><Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10"><Label Text="{Binding Course}" Style="{StaticResource BodySmallStyle}" MaxLines="1" /><Label Grid.Column="1" Text="{Binding Progress}" Style="{StaticResource LabelSmallStyle}" /><Label Grid.Column="2" Text="{Binding DateText}" Style="{StaticResource LabelSmallStyle}" /></Grid></VerticalStackLayout></Border></DataTemplate></CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+        <common:PSErrorState Grid.Row="2" IsVisible="{Binding HasError}" Title="No pudimos cargar el historial" Message="{Binding ErrorMessage}" RetryCommand="{Binding LoadCommand}" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

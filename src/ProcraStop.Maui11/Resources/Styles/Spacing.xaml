@@ -12,6 +12,8 @@
     <x:Double x:Key="SpacingXXL">24</x:Double>
     <x:Double x:Key="SpacingScreen">20</x:Double>
     <x:Double x:Key="SpacingScreenBottom">32</x:Double>
+    <!-- Altura del FAB (56) + separación inferior de lista (16). -->
+    <x:Double x:Key="FabListClearance">72</x:Double>
 
     <!-- Margen lateral estándar de toda página -->
     <Thickness x:Key="ScreenMargin">0,0,0,0</Thickness>

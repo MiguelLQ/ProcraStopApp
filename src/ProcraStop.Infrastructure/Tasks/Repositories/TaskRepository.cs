@@ -105,6 +105,7 @@ namespace ProcraStop.Infrastructure.Tasks.Repositories
                 existing.FirstStep = task.FirstStep;
                 existing.PlannedReviewDate = task.PlannedReviewDate;
                 existing.ReviewedAtUtc = task.ReviewedAtUtc;
+                existing.TagsText = string.Join('|', task.Tags);
 
                 // =========================
                 // 🔥 SUBTASKS (SOURCE = DOMAIN)

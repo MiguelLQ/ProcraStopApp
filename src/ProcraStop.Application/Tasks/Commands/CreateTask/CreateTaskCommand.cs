@@ -21,5 +21,6 @@ namespace ProcraStop.Application.Tasks.Commands.CreateTask
         public string? FirstStep { get; init; }
         public DateTime? PlannedReviewDate { get; init; }
         public List<PlannedStepDto>? Milestones { get; init; }
+        public IReadOnlyCollection<string>? Tags { get; init; }
     }
 }

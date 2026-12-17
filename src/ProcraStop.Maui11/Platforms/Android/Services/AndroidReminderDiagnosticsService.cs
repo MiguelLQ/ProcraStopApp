@@ -32,6 +32,8 @@ public sealed class AndroidReminderDiagnosticsService : IReminderDiagnosticsServ
             "Inicio de tareas", "Avisos para comenzar tareas planificadas", NotificationImportance.High));
         manager.CreateNotificationChannel(Channel(AndroidTaskReminderService.SummaryChannelId,
             "Resúmenes", "Avisos no urgentes", NotificationImportance.Default));
+        manager.CreateNotificationChannel(Channel(AndroidTaskReminderService.AcademicHelpChannelId,
+            "Consultas académicas", "Seguimiento de dudas pendientes", NotificationImportance.High));
     }
 
     public Task<ReminderCapabilityStatus> GetStatusAsync(CancellationToken ct = default)

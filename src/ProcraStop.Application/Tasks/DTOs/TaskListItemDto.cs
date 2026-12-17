@@ -23,5 +23,11 @@ namespace ProcraStop.Application.Tasks.DTOs
         public Guid? CourseId { get; set; }
         public string? CourseName { get; set; }
         public string? CourseColor { get; set; }
+        public string TagsText { get; init; } = string.Empty;
+        public IReadOnlyList<string> Tags => ParseTags(TagsText);
+
+        private static IReadOnlyList<string> ParseTags(string value) => string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 }

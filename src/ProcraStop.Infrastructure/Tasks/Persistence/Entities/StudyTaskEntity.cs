@@ -23,6 +23,7 @@ namespace ProcraStop.Infrastructure.Tasks.Persistence.Entities
         public string? FirstStep { get; set; }
         public DateTime? PlannedReviewDate { get; set; }
         public DateTime? ReviewedAtUtc { get; set; }
+        public string TagsText { get; set; } = string.Empty;
         public ICollection<SubtaskEntity> Subtasks { get; set; } = new List<SubtaskEntity>();
     }
 }

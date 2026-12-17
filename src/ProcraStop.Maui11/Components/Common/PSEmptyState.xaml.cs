@@ -26,7 +26,9 @@ public partial class PSEmptyState : ContentView
         BindableProperty.Create(nameof(Message), typeof(string), typeof(PSEmptyState), default(string));
 
     public static readonly BindableProperty ActionTextProperty =
-        BindableProperty.Create(nameof(ActionText), typeof(string), typeof(PSEmptyState), default(string));
+        BindableProperty.Create(nameof(ActionText), typeof(string), typeof(PSEmptyState), default(string),
+            propertyChanged: static (bindable, _, _) =>
+                ((PSEmptyState)bindable).OnPropertyChanged(nameof(HasAction)));
 
     public static readonly BindableProperty CommandProperty =
         BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(PSEmptyState), default(ICommand));

@@ -23,5 +23,6 @@ namespace ProcraStop.Application.Tasks.Commands.UpdateTask
         public DateTime? PlannedStartDate { get; init; }
         public string? FirstStep { get; init; }
         public DateTime? PlannedReviewDate { get; init; }
+        public IReadOnlyCollection<string>? Tags { get; init; }
     }
 }

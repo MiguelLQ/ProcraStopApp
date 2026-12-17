@@ -89,7 +89,8 @@ namespace ProcraStop.Application.Tasks.Facade
                     ActivityType = request.ActivityType,
                     PlannedStartDate = request.PlannedStartDate,
                     FirstStep = request.FirstStep,
-                    PlannedReviewDate = request.PlannedReviewDate
+                    PlannedReviewDate = request.PlannedReviewDate,
+                    Tags = request.Tags
                 }, ct);
                 return OperationResult.Success();
             }

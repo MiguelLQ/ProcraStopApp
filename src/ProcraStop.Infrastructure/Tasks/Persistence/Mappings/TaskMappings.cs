@@ -30,6 +30,7 @@ namespace ProcraStop.Infrastructure.Tasks.Persistence.Mappings
                 FirstStep = task.FirstStep,
                 PlannedReviewDate = task.PlannedReviewDate,
                 ReviewedAtUtc = task.ReviewedAtUtc,
+                TagsText = string.Join('|', task.Tags),
                 // SUBTASKS
                 Subtasks = (task.Subtasks ?? [])
                 .Select(s => new SubtaskEntity
@@ -74,7 +75,8 @@ namespace ProcraStop.Infrastructure.Tasks.Persistence.Mappings
                 entity.StartedAtUtc,
                 entity.FirstStep,
                 entity.PlannedReviewDate,
-                entity.ReviewedAtUtc
+                entity.ReviewedAtUtc,
+                entity.TagsText.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             );
         }
     }
