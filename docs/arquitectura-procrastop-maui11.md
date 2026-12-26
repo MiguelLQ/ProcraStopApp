@@ -1,16 +1,16 @@
 # Arquitectura, UI, UX y patrones — ProcraStop
 
-> Documento de referencia para el desarrollo, la evolución y la migración de ProcraStop a
-> **.NET MAUI sobre .NET 11**. Está escrito para tres audiencias simultáneas:
+> Documento de referencia para el desarrollo y la evolución de ProcraStop,
+> una app **.NET MAUI sobre .NET 11**. Está escrito para tres audiencias simultáneas:
 >
 > 1. **Desarrollo**: describe capas, patrones, convenciones y recetas reproducibles.
 > 2. **Investigación**: conecta cada módulo con la variable dependiente (EPA) sin confundir
 >    indicadores conductuales con el instrumento psicométrico.
 > 3. **Documentación viva**: sirve de base para crear *skills* de desarrollo asistido.
 >
-> Versión del documento: **1.0**
-> Fecha: **2026-11-10**
-> Estado del código: **MVP funcional, 47 casos de prueba, sin commit de los cambios recientes**
+> Versión del documento: **2.0**
+> Fecha: **2026-12-25**
+> Estado del código: **MVP en .NET 11 / MAUI 11; 56/56 casos de prueba pasan**
 > Documento base: [`revision-arquitectura-procrastop.md`](./revision-arquitectura-procrastop.md)
 
 ---
@@ -35,7 +35,7 @@
 16. [Onboarding y primera sesión](#16-onboarding-y-primera-sesión)
 17. [Matriz de cobertura EPA](#17-matriz-de-cobertura-epa)
 18. [Deuda técnica priorizada](#18-deuda-técnica-priorizada)
-19. [Migración a .NET 11](#19-migración-a-net-11)
+19. [Estado y decisiones de plataforma .NET 11](#19-estado-y-decisiones-de-plataforma-net-11)
 20. [Riesgos](#20-riesgos)
 21. [Checklist y criterios de aceptación](#21-checklist-y-criterios-de-aceptación)
 22. [Cómo crear skills de desarrollo](#22-cómo-crear-skills-de-desarrollo)
@@ -51,15 +51,14 @@
 |---|---|
 | Nombre | ProcraStop |
 | Tipo | Aplicación móvil multiplataforma (MAUI) con fines académicos y de investigación aplicada |
-| Frameworks objetivo | `net10.0-android`, `net10.0-ios`, `net10.0-maccatalyst`, `net10.0-windows10.0.19041.0` |
-| Framework destino | `net11.0-*` (ver §19) |
-| Lenguaje | C# 13 (implícito en .NET 10), nullable habilitado, `ImplicitUsings` habilitado |
+| Frameworks objetivo | `net11.0-android`; `net11.0-ios;net11.0-maccatalyst` (salvo Linux); `net11.0-windows10.0.19041.0` (solo Windows) |
+| SDK / lenguaje | .NET SDK `11.0.100` (`global.json` con `rollForward: latestFeature`); C# 14; nullable e `ImplicitUsings` habilitados |
 | Patrón | Clean Architecture pragmática + CQRS ligero + motor de reglas |
-| Persistencia | EF Core 10 + SQLite (`procra-v3.db`), `IDbContextFactory`, `EnsureCreated` + upgrades manuales |
-| UI | XAML + CommunityToolkit.Mvvm + Shell + Syncfusion Toolkit + SkiaSharp |
-| Notificaciones | Plugin.LocalNotification + servicio Android con `AlarmManager`/`WorkManager` |
-| Pruebas | xUnit, 47 casos (32 `[Fact]` + 3 `[Theory]` con 15 `[InlineData]`) |
-| Estado | MVP funcional; cambios recientes sin commit |
+| Persistencia | EF Core 11 + SQLite (`procra-v3.db`), `IDbContextFactory<AppDbContext>`, 6 migraciones versionadas + bootstrap de bases anteriores |
+| UI | XAML + CommunityToolkit.Mvvm 8.4.2 + Shell; Design System propio (`PS*`) e iconografía Fluent |
+| Notificaciones | Plugin.LocalNotification 14.1.1 en Infrastructure; en Android, `AlarmManager` + `WorkManager` + receptores propios |
+| Pruebas | xUnit, **56 casos**: 41 `[Fact]` + 3 `[Theory]` con 15 `[InlineData]`, repartidos en 14 archivos de prueba (incluye `UnitTest1.cs` vacío) |
+| Estado | MVP operativo en .NET 11; deuda de investigación, accesibilidad y pruebas del motor documentada en §18 |
 
 ### 1.2 Convenciones del documento
 
@@ -71,6 +70,7 @@
 - **Regla**: condición + mensaje + acción sugerida del motor. **No** es IA ni una variable del estudio.
 - Rutas de archivo relativas a la raíz del repositorio.
 - Los bloques `text` describen estructura; los bloques `csharp` y `xml` son ejemplos normativos.
+- **Implementado** significa presente en el código y compilado; **propuesto** o **pendiente** significa que todavía no existe en `src/`.
 
 ### 1.3 Regla de oro metodológica
 
@@ -85,38 +85,44 @@ eventos) de **datos de producto** (tareas, hábitos, sesiones).
 
 ## 2. Resumen ejecutivo
 
-ProcraStop es un MVP funcional con una base de ingeniería superior a la media de un proyecto de
-tesis. La separación en capas es correcta, el motor de reglas es coherente y la cobertura
-conductual de la EPA ya es significativa en D1 (postergación) y D2 (autorregulación).
+ProcraStop es un MVP operativo en .NET 11 con separación de capas, un motor de reglas
+modular, persistencia SQLite versionada por migraciones y cobertura conductual de la EPA
+amplia en D1 (postergación) y parcial en D2 (autorregulación). El circuito de investigación
+(consentimiento, participante, eventos de uso y exportación) sigue **sin implementar**.
 
-### 2.1 Fortalezas que deben conservarse
+### 2.1 Fortalezas actuales
 
-1. **Dirección de dependencias limpia** en lo esencial: el dominio no conoce la UI ni la base de datos.
-2. **Un solo motor de decisiones** en `ProcraStop.Core`, alimentado por reglas modulares de cada módulo.
-3. **Entidades ricas** (`StudyTask`, `Habit`, `AcademicHelpRequest`, `ExamSimulation`) con validaciones e invariantes.
-4. **Persistencia adecuada para MAUI** mediante `IDbContextFactory` e índices explícitos.
-5. **Métricas EPA ya implementadas**: D1 (primer avance, retraso, inicio al límite, cursos y lecturas) y D2 (ayuda académica, preparación de exámenes, simulacros).
-6. **Documentación metodológica** que separa explícitamente uso de la app y medición EPA.
+1. **Dirección de dependencias limpia** en lo esencial: el dominio no conoce la UI ni EF Core; la aplicación no conoce Infrastructure.
+2. **Un solo motor de decisiones** en `ProcraStop.Core`, alimentado por 22 reglas modulares de Core y de los módulos Tareas, Hábitos y Estrés.
+3. **Entidades ricas** (`StudyTask`, `Course`, `AcademicHelpRequest`, `Habit`, `StudyTechniqueSession`, `ExamSimulation`, `CollaborativeProject`, `Reward`) con invariantes y fábricas `Create`/`Rehydrate`/`FromPersistence`.
+4. **Persistencia adecuada para MAUI**: `IDbContextFactory<AppDbContext>`, 17 tablas, índices explícitos, 6 migraciones EF Core 11 y bootstrap idempotente para bases creadas antes del historial de migraciones.
+5. **Cobertura conductual implementada**: D1 (primer avance, retraso, inicio al límite, cursos valorados, lecturas por capítulos) y D2 (ayuda académica con ciclo de vida/resultados/recordatorios, exámenes y simulacros, hábitos, Pomodoro persistente, motivación y recompensas).
+6. **Resiliencia de UI real**: compuerta de navegación `ShellNavigation` con lease y recuperación tras pausa, `SafeUi.RunAsync` y trazas `Trace.WriteLine` con prefijos `[PS-NAV]` / `[PS-UI]`.
+7. **Notificaciones Android operativas**: recordatorios de vencimiento, inicio previsto y ayuda académica, reconciliación periódica cada 12 h y apertura de la tarea/consulta desde la notificación.
+8. **Documentación metodológica** que separa explícitamente uso de la app y medición EPA.
 
-### 2.2 Brechas críticas
+### 2.2 Brechas actuales
 
 | Brecha | Impacto | Prioridad |
 |---|---|---|
-| Sin consentimiento, código de participante ni exportación | No hay tesis cuantitativa defendible | 🔴 Crítica |
-| `EnsureCreated()` sin migraciones versionadas | Pérdida de datos y esquemas divergentes | 🔴 Crítica |
-| Sin registro de eventos de uso (`recommendation_shown`, etc.) | No se puede medir adherencia ni evaluar el motor | 🔴 Crítica |
-| Navegación con 6 grupos y 12 tabs, etiquetas duplicadas | Curva de aprendizaje y errores de orientación | 🟠 Alta |
-| Accesibilidad casi ausente (0 `AutomationProperties`) | Exclusión de usuarios y deuda ética | 🟠 Alta |
-| 493 colores hexadecimales y 10 familias tipográficas | Inconsistencia visual y coste de mantenimiento | 🟠 Alta |
-| Código muerto y `NotImplementedException` | Riesgo de fallo en runtime y ruido | 🟡 Media |
-| Sin CI ni análisis estático | Regresiones silenciosas | 🟡 Media |
+| Sin consentimiento, código de participante, eventos de uso (`AppEvent`) ni exportación | No hay tesis cuantitativa defendible | 🔴 Crítica |
+| Cobertura EPA incompleta: asistencia a clases ausente; entrega anticipada, revisión/repaso y lectura ampliada parciales | Indicadores D2 incompletos | 🟠 Alta |
+| `NU1903`: `SQLitePCLRaw.lib.e_sqlite3` 2.1.10 (transitivo de `bundle_green` 2.1.10) con vulnerabilidad alta | Seguridad de dependencias | 🟠 Alta |
+| Motor sin pruebas directas; `Priority` no se usa en la selección; `RuleCooldowns` nunca se arma y la memoria vive en RAM | Reglas no verificadas y cooldown inefectivo | 🟠 Alta |
+| Accesibilidad incompleta: 76 `SemanticProperties`, 0 `AutomationProperties` | Exclusión de usuarios | 🟠 Alta |
+| Sin CI ni `.editorconfig`; faltan pruebas de motor, reglas y ViewModels | Regresiones silenciosas | 🟡 Media |
+| 90 atributos `FontFamily` en 41 XAML; `InterSemiBold` referenciado sin registrar; deuda visual en estilos | Inconsistencia y coste de mantenimiento | 🟡 Media |
+| `ProcraStop.Shared` vacío y `UnitTest1.cs` vacío | Ruido en la solución y en las pruebas | 🟡 Media |
+| `SettingsPage` solo enlaza al centro de notificaciones; apariencia manual "Próximamente" | Ajustes incompletos | 🟡 Media |
+| Advertencias `NU1510` por referencias explícitas a `Microsoft.Extensions.DependencyInjection.Abstractions` en Core y Application | Ruido de compilación | 🟡 Baja |
 
 ### 2.3 Decisión estratégica
 
 La prioridad **no** es añadir pantallas. Es cerrar el circuito de investigación (instrumento,
 participante, eventos, exportación), completar la cobertura EPA faltante y después pulir
-arquitectura y UX. La migración a .NET 11 es intencional y de bajo riesgo relativo porque el
-proyecto es de desarrollo; .NET 10 LTS queda como *fallback*.
+accesibilidad, deuda del motor, pruebas y CI. La base técnica está sobre .NET 11 con
+migraciones versionadas, por lo que el trabajo pendiente es incremental y no requiere
+cambios de plataforma.
 
 ---
 
@@ -151,13 +157,13 @@ proyecto es de desarrollo; .NET 10 LTS queda como *fallback*.
 │  · Pretest y postest                                        │
 │  · Puntuación original, sin reinterpretación                 │
 └───────────────────────────┬─────────────────────────────────┘
-                            │ se vincula por ParticipantCode
+                            │ se vincula por ParticipantCode (pendiente)
 ┌───────────────────────────▼─────────────────────────────────┐
 │  ProcraStop (intervención)                                   │
 │  · Tareas, cursos, hábitos, estrés, técnicas, exámenes       │
 │  · Señales conductuales con timestamps                       │
-│  · Decisiones mostradas y seguidas (eventos)                 │
-│  · Exportación CSV/JSON anonimizada                          │
+│  · Decisiones mostradas y seguidas (eventos) — pendiente      │
+│  · Exportación CSV/JSON anonimizada — pendiente               │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -168,7 +174,7 @@ proyecto es de desarrollo; .NET 10 LTS queda como *fallback*.
 - No introducir una tercera variable de IA.
 - No inferir respuestas EPA a partir del comportamiento.
 
-### 3.4 Modo investigación mínimo
+### 3.4 Modo investigación mínimo (propuesto, no implementado)
 
 El circuito mínimo defendible requiere cuatro piezas:
 
@@ -178,6 +184,9 @@ El circuito mínimo defendible requiere cuatro piezas:
 4. **Exportación** CSV/JSON con diccionario de datos.
 
 Sin estas cuatro piezas, la app es un producto de productividad, no un instrumento de estudio.
+El estado actual es **🔴 ausente**: no existen entidades `AppEvent` ni `ResearchParticipant`,
+no hay pantalla de consentimiento ni exportación, y solo existe la base metodológica en
+[`alcance-academico.md`](./alcance-academico.md).
 
 ---
 
@@ -185,16 +194,17 @@ Sin estas cuatro piezas, la app es un producto de productividad, no un instrumen
 
 | Principio | Aplicación concreta |
 |---|---|
-| **Dependencias hacia dentro** | `Domain` no referencia nada; `Application` referencia `Domain` y `Core`; `Infrastructure` referencia `Application` y `Domain`; la app MAUI compone. |
-| **Un motor, muchas reglas** | `DecisionEngine` es único; las reglas viven en `Application/*/Engine*/Rules` y en `Core/Decisions/Rules`. |
-| **Composición explícita** | Cada módulo expone `Add<X>Module()` y registra aplicación, infraestructura y presentación. |
-| **Contratos pequeños** | DTOs y `record`s para cruzar capas; sin entidades de dominio en la UI. |
+| **Dependencias hacia dentro** | `Domain` no referencia nada; `Core` referencia `Domain`; `Application` referencia `Domain` y `Core`; `Infrastructure` referencia `Application` y `Domain`; `ProcraStop.Maui11` compone todo. |
+| **Un motor, muchas reglas** | `DecisionEngine` es único; las reglas viven en `Core/Decisions/Rules` y en `Application/{Tasks,Habits,Stress}/Engine<Módulo>/Rules`. |
+| **Composición explícita** | Cada módulo expone `Add<Módulo>Application()` y `Add<Módulo>Infrastructure()`; `MauiProgram` los encadena y registra páginas/ViewModels. |
+| **Contratos pequeños** | DTOs y `record`s para cruzar capas; la UI no expone entidades EF. |
 | **Persistencia por fábrica** | `IDbContextFactory<AppDbContext>` en lugar de un `DbContext` de larga vida. |
 | **Heurísticas etiquetadas** | Todo indicador compuesto se nombra como interno de la app. |
 | **Trazabilidad temporal** | Toda señal EPA usa timestamps UTC o fechas locales explícitas y documentadas. |
-| **Determinismo** | El motor debe producir la misma decisión ante el mismo contexto y memoria. |
-| **Fallar de forma segura** | Los flujos críticos capturan y envuelven errores; nunca tumban la app. |
-| **Migración incremental** | Los cambios de esquema se documentan y se aplican con un upgrade idempotente mientras no existan migraciones EF. |
+| **Determinismo del motor** | Ante el mismo contexto y la misma memoria, `DecisionEngine` debe producir la misma decisión (excepto el reloj interno usado en memoria y cooldown). |
+| **Fallar de forma segura** | `ShellNavigation.GoToAsync`, `SafeUi.RunAsync` y los handlers capturan y registran con `Trace.WriteLine`; no tumban la app. |
+| **Esquema versionado** | Los cambios de esquema se aplican con migraciones EF Core versionadas; las bases anteriores al historial pasan una sola vez por un bootstrap idempotente. |
+| **Sin lógica en la UI** | El code-behind solo cablea DI, ciclo de vida y gestos que delegan en comandos. |
 
 ---
 
@@ -205,19 +215,19 @@ Sin estas cuatro piezas, la app es un producto de productividad, no un instrumen
 ```mermaid
 graph TD
     subgraph Presentación
-        APP["ProcraStop (MAUI)<br/>XAML · ViewModels · Shell · Servicios de plataforma"]
+        APP["ProcraStop.Maui11<br/>XAML · ViewModels · Shell · Servicios de plataforma"]
     end
     subgraph Infraestructura
-        INF["ProcraStop.Infrastructure<br/>EF Core · Repositorios · Mappers · Recordatorios"]
+        INF["ProcraStop.Infrastructure<br/>EF Core 11 · Repositorios · Mappers · Recordatorios"]
     end
     subgraph Aplicación
-        APL["ProcraStop.Application<br/>Casos de uso · Handlers · DTOs · Métricas · Motor de señales"]
+        APL["ProcraStop.Application<br/>Casos de uso · Handlers · DTOs · Métricas · Fachadas"]
     end
     subgraph Núcleo
         CORE["ProcraStop.Core<br/>DecisionEngine · Reglas base · Memoria · Contexto"]
     end
     subgraph Dominio
-        DOM["ProcraStop.Domain<br/>Entidades · Enums · Invariantes"]
+        DOM["ProcraStop.Domain<br/>Entidades · Enums · ValueObjects · Invariantes"]
     end
     subgraph Sin uso
         SH["ProcraStop.Shared<br/>(vacío)"]
@@ -237,11 +247,11 @@ graph TD
 
 | Proyecto | Puede depender de | No puede depender de |
 |---|---|---|
-| `ProcraStop.Domain` | — | Application, Infrastructure, Core, MAUI |
+| `ProcraStop.Domain` | — | Application, Core, Infrastructure, MAUI |
 | `ProcraStop.Core` | Domain | Application, Infrastructure, MAUI |
 | `ProcraStop.Application` | Domain, Core | Infrastructure, MAUI |
 | `ProcraStop.Infrastructure` | Application, Domain | MAUI |
-| `ProcraStop` (MAUI) | Application, Infrastructure | — |
+| `ProcraStop.Maui11` | Application, Infrastructure | — |
 | `ProcraStop.Shared` | — | (sin uso actual) |
 
 ### 5.3 Verificación de la regla
@@ -253,10 +263,13 @@ Antes de fusionar un cambio, comprobar:
 Select-String -Path src\ProcraStop.Domain\**\*.cs -Pattern 'Microsoft\.EntityFrameworkCore|Microsoft\.Maui'
 # La aplicación no debe conocer la infraestructura
 Select-String -Path src\ProcraStop.Application\**\*.cs -Pattern 'ProcraStop\.Infrastructure'
+# El núcleo no debe conocer la capa de aplicación ni la infraestructura
+Select-String -Path src\ProcraStop.Core\**\*.cs -Pattern 'ProcraStop\.Application|ProcraStop\.Infrastructure'
 ```
 
-Si aparece una coincidencia, es una violación de capas y debe resolverse con una abstracción
-en `Application` e implementación en `Infrastructure`.
+Si aparece una coincidencia real (fuera de comentarios o cadenas de texto), es una violación
+de capas y debe resolverse con una abstracción en `Application` e implementación en
+`Infrastructure`.
 
 ---
 
@@ -266,100 +279,131 @@ en `Application` e implementación en `Infrastructure`.
 
 ```text
 ProcraStopProject/
-├─ ProcraStop.sln
-├─ global.json
+├─ ProcraStopProject.slnx
+├─ global.json                    SDK 11.0.100 (rollForward: latestFeature)
 ├─ README.md
 ├─ docs/
 │  ├─ alcance-academico.md
 │  ├─ revision-arquitectura-procrastop.md
 │  └─ arquitectura-procrastop-maui11.md
+├─ .opencode/skills/procra-uiux/   skill de UI/UX y sus referencias
 ├─ src/
 │  ├─ ProcraStop.Domain/
 │  ├─ ProcraStop.Core/
 │  ├─ ProcraStop.Application/
 │  ├─ ProcraStop.Infrastructure/
-│  ├─ ProcraStop/                 # app MAUI
-│  └─ ProcraStop.Shared/          # vacío, sin uso
+│  ├─ ProcraStop.Maui11/          app MAUI 11 (única app del proyecto)
+│  └─ ProcraStop.Shared/          vacío, sin uso
 ├─ tests/
 │  └─ ProcraStop.UnitTests/
-└─ artifacts/                     # residuos de pruebas, no versionar
+└─ Artifacts/                     capturas y salidas de apoyo (no es código)
 ```
+
+La salida de compilación por CLI de `ProcraStop.Maui11` se redirige a
+`src/ProcraStop.Maui11/artifacts_cli/` mediante `Directory.Build.props` (ver
+`maui11-standards.md` §9).
 
 ### 6.2 Estructura interna por capa
 
 ```text
 ProcraStop.Domain/
-├─ Academic/Entities/            Course
+├─ Academic/Entities/            Course, ClassSchedule
+├─ Collaboration/Entities/       CollaborativeProject, CollaborativeParticipant, CollaborativeAssignment
 ├─ Habits/Entities/              Habit, HabitLog
-├─ Stress/Entities/              StressCheckIn
-├─ StudyTechniques/Entities/     StudyTechniqueSession, AcademicHelpRequest, ExamSimulation
+│           Enums/               HabitTrackingType, HabitUnit
+│           ValueObjects/        HabitCompletionRule, HabitSchedule, HabitTarget
+├─ Motivation/Entities/          ProgressEvent, Reward, RewardRedemption
+├─ Stress/Entities/              StressRecord
+│         Enums/                 StressSource
+│         ValueObject/           StressLevel
+├─ StudyTechniques/Entities/     AcademicHelpRequest, AcademicHelpEvent, ExamSimulation, StudyTechniqueSession
+│                  Enums/        AcademicHelpEventKind, AcademicHelpStatus, HelpChannel, HelpRequestStatus, StudyTechniqueType
 └─ Tasks/Entities/               StudyTask, Subtask
-    Tasks/Enums/                 AcademicActivityType, TaskPriority, TaskItemStatus, TaskEffort, ReminderOffset
+        Enums/                   AcademicActivityType, ReminderOffset, TaskEffort, TaskItemStatus, TaskPriority
 
 ProcraStop.Core/
 └─ Decisions/
    ├─ Context/                   DecisionContext
-   ├─ DTOs/                      DecisionResult, DecisionType, DecisionCategory
+   ├─ DTOs/                      DecisionResult, DecisionType, DecisionCategory, DecisionViewModel
    ├─ Engine/                    DecisionEngine
+   ├─ Enums/                     StressTrend
+   ├─ Mappers/                   DecisionMapper, TaskSignalExtractor, HabitSignalExtractor, StressSignalExtractor
    ├─ Memory/                    IDecisionMemoryStore, InMemoryDecisionMemoryStore, DecisionMemory
-   ├─ Rules/                     IDecisionRule + reglas de comportamiento
-   ├─ Mappers/                   TaskSignalExtractor, HabitSignalExtractor, StressSignalExtractor
+   ├─ Rules/                     IDecisionRule + Rules/Behavior (7 reglas)
+   ├─ Signals/                   UnifiedSignal, TaskSignals, HabitSignals, StressSignals
    └─ DependencyInjection.cs
 
 ProcraStop.Application/
-├─ Academic/                     Commands, Queries, DTOs, Facade, DependencyInjection
-├─ Dashboard/                    Services, Models, Interfaces
-├─ Decisions/                    DecisionContextBuilder
-├─ Habits/                       Commands, Queries, EngineHabits, Metrics
-├─ Stress/                       Commands, Queries, EngineStress, Metrics
-├─ StudyTechniques/              Services (ayuda, exámenes, simulacros), Commands, DTOs
-└─ Tasks/                        Commands, Queries, Abstractions, Analytics, EngineTask, Services
+├─ Academic/                     Commands (Create/Update/Delete Course y ClassSchedule), Queries, DTOs,
+│                                 Abstractions (ICourseRepository, IClassScheduleRepository),
+│                                 Facade (CoursesFacade, AcademicScheduleFacade), DependencyInjection
+├─ Collaboration/                Services/CollaborativeProjectService, ICollaborativeProjectRepository, DependencyInjection
+├─ Common/                       OperationResult
+├─ Dashboard/                    Interfaces (IDashboardProjectionService, ISignalProjectionService,
+│                                 IDashboardMaintenanceService), Core/TrendEngine, servicios y persistencia
+├─ Decisions/                    DecisionContextBuilder y soporte de señales
+├─ Habits/                       Commands, Queries, Abstractions, Interfaces, EngineHabits/Rules, métricas
+├─ Motivation/                   Servicios de puntos, recompensas y canjes
+├─ Notifications/                ReminderSchedule, ReminderScheduleStatus, IReminderScheduleRepository, IReminderHistoryRepository, IReminderDiagnosticsService
+├─ Stress/                       Commands, Queries, Abstractions, EngineStress/Rules, métricas
+├─ StudyTechniques/              Services (AcademicHelpService, AcademicHelpMetricsService, ExamPreparationService,
+│                                 ExamSimulationService, ExamTopicParser, StudyDashboardService,
+│                                 StudyRecommendationEngine, StudyTechniqueCatalogService), Commands (RegisterStudySession),
+│                                 DTOs, Abstractions
+└─ Tasks/                        Commands, Queries, Abstractions, Analytics, EngineTask/Rules, Services (TaskReminderSchedulingExtensions, ExamPlanBuilder), Facade
 
 ProcraStop.Infrastructure/
-├─ DBContext/                    AppDbContext, PersistenceDependencyInjection, interceptor
-├─ Academic/                     Persistence, Repositories, Mappers
-├─ Dashboard/                    Persistence
-├─ Habits/                       Persistence, Repositories, Mappers
-├─ Stress/                       Persistence, Repositories, Configs
-├─ StudyTechniques/              Persistence, Repositories, Mappers
-└─ Tasks/                        Persistence, Repositories, Services (recordatorios)
+├─ DBContext/                    AppDbContext, AppDbContextDesignFactory, DatabasePerformanceInterceptor,
+│                                PersistenceDependencyInjection, Migrations/ (6 migraciones + snapshot)
+├─ Academic/                     Persistence, Repositories, Mappers, DependencyInjection
+├─ Collaboration/                Persistence, Repositories, DependencyInjection
+├─ Dashboard/                    Persistence, Services, DependencyInjection
+├─ Habits/                       Persistence, Repositories, Mappers, DependencyInjection
+├─ Motivation/                   Persistence, Repositories, DependencyInjection
+├─ Stress/                       Persistence, Repositories, Configs, DependencyInjection
+├─ StudyTechniques/              Persistence, Repositories, Mappers, DependencyInjection
+└─ Tasks/                        Persistence, Repositories, Services (TaskReminderService), DependencyInjection
 
-ProcraStop (MAUI)/
-├─ Modules/                      Academic, Dashboard, Habits, Stress, StudyTechniques, Tasks
-│  └─ <Módulo>/
-│     ├─ <Módulo>Module.cs       composición
-│     ├─ DependencyInjection.cs  registro de presentación
-│     └─ Presentation/
-│        ├─ Views/               XAML + code-behind
-│        ├─ ViewModels/
-│        ├─ Models/
-│        └─ Converters/          (solo donde existan)
-├─ Shared/
-│  ├─ Services/                  SnackbarService, PendingNotificationService
-│  ├─ UI/Components/             CustomSnackbar
-│  └─ UI/Layouts/                BasePage
-├─ Platforms/Android/Services/   AndroidTaskReminderService
-├─ Diagnostics/                  PerformanceTracer
-├─ Resources/Styles/             Colors.xaml, AppStyles.xaml
-└─ MauiProgram.cs, AppShell.xaml, App.xaml
+ProcraStop.Maui11/
+├─ App.xaml / App.xaml.cs        recursos globales y recuperación al reanudar
+├─ AppShell.xaml / AppShell.xaml.cs  Flyout + 4 tabs + rutas globales
+├─ MauiProgram.cs                DI, fuentes, handlers Android e inicialización de BD
+├─ Directory.Build.props         salida CLI a artifacts_cli\
+├─ Components/                   PSFab (Buttons); PSGradientCard, PSProgressCard, PSStatCard (Cards);
+│                                PSBadge, PSChip, PSEmptyState, PSErrorState (Common);
+│                                PSLoadingState (Indicators); PSInput (Inputs); PSAddSheet (Sheets)
+├─ Views/                        Academic, AppUsage, Collaboration, Dashboard, DesignSystem, Habits,
+│                                Motivation, Notifications, Settings, StudyTechniques, Tasks
+│                                (+ Tasks/Controls/TaskCalendarDayCell)
+├─ ViewModels/                   Academic, AppUsage, Collaboration, Common (AddSheetViewModel), Dashboard,
+│                                DesignSystem, Habits, Motivation, Notifications, Settings, StudyTechniques, Tasks
+├─ Navigation/                   Routes.cs, ShellNavigation.cs
+├─ Services/                     SafeUi.cs, AppUsage/ (IAppUsageService, UnsupportedAppUsageService), Converters/ (InvertedBoolConverter)
+├─ Resources/Styles/             Colors.xaml, Typography.xaml, Spacing.xaml, Shapes.xaml, Controls.xaml, Styles.xaml
+├─ Resources/Fonts/              Montserrat*, Inter*, Manrope*, OpenSans*, FluentSystemIcons + FluentUI.cs
+└─ Platforms/Android/            MainActivity, MainApplication, AndroidManifest.xml,
+                                 Services/ (AndroidTaskReminderService, AndroidAppUsageService,
+                                 AndroidReminderDiagnosticsService, ReminderRuntime, TaskReminderReceiver,
+                                 TaskReminderSystemReceiver), Workers/ReminderReconciliationWorker.cs
 ```
 
 ### 6.3 Convenciones de nombres
 
 | Elemento | Convención | Ejemplo |
 |---|---|---|
-| Entidad | Sustantivo singular | `StudyTask`, `ExamSimulation` |
+| Entidad | Sustantivo singular | `StudyTask`, `ExamSimulation`, `StressRecord` |
 | Comando | `<Verbo><Entidad>Command` | `CreateTaskCommand` |
 | Handler | `<Comando>Handler` | `CreateTaskCommandHandler` |
 | Query | `Get<Entidad>Query` | `GetTasksQuery` |
-| DTO | `<Entidad>Dto` | `CourseProcrastinationMetricDto` |
-| Repositorio | `I<Entidad>Repository` | `IStudyTechniqueSessionRepository` |
+| DTO | `<Entidad>Dto` | `CourseMetricDto` |
+| Repositorio | `I<Entidad>Repository` | `ITaskRepository`, `IStudyTechniqueSessionRepository` |
 | Servicio de aplicación | `<Dominio>Service` | `ExamPreparationService` |
 | Regla | `<Comportamiento>Rule` | `AvoidingHardTasksRule` |
-| Página | `<Sustantivo>Page` | `TechniqueRecommendationPage` |
-| ViewModel | `<Página>ViewModel` | `StudyTechniquesViewModel` |
-| Módulo | `Add<Módulo>Module()` | `AddStudyTechniquesModule()` |
-| Migración manual | `Upgrade<Descripción>` | `UpgradeCourseAppraisalColumns` |
+| Página | `<Sustantivo>Page` | `TechniqueLibraryPage` |
+| ViewModel | `<Página>ViewModel`; hay excepciones consolidadas (`DashboardViewModel`, `TaskEditorViewModel`, `AddSheetViewModel`, `CollaborativeProjectsViewModel`, `CreateHabitViewModel`, `HabitDetailViewModel`) | `TasksPageViewModel` |
+| Módulo DI | `Add<Módulo>Application()` / `Add<Módulo>Infrastructure()` | `AddStudyTechniquesApplication()` |
+| Ruta global | kebab-case en `Navigation/Routes.cs` | `task-editor`, `academic-help-detail` |
+| Migración EF | `<timestamp>_<NombrePascalCase>` | `20261127015611_AddMotivationAndRewards` |
 
 ---
 
@@ -388,48 +432,49 @@ Application/Tasks/Queries/GetTasks/
 3. Las validaciones de negocio viven en el dominio; el handler solo orquesta.
 4. Los errores de infraestructura se envuelven en `InvalidOperationException` con contexto.
 5. Las queries no modifican estado.
+6. Los handlers reciben `TimeProvider` cuando manejan fechas (por defecto `TimeProvider.System`) para poder probarse.
 
-**Ejemplo normativo — comando:**
+**Ejemplo real simplificado — comando:**
 
 ```csharp
 public sealed class CreateTaskCommandHandler
 {
     private readonly ITaskRepository _repository;
     private readonly ITaskReminderService _reminderService;
+    private readonly TimeProvider _timeProvider;
 
     public CreateTaskCommandHandler(
         ITaskRepository repository,
-        ITaskReminderService reminderService)
+        ITaskReminderService reminderService,
+        TimeProvider? timeProvider = null)
     {
         _repository = repository;
         _reminderService = reminderService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public async Task<Guid> HandleAsync(
+    public Task<Guid> HandleAsync(
         CreateTaskCommand command,
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await HandleAsyncCore(command, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException(
-                $"No se pudo crear la tarea: {ex.Message}", ex);
-        }
-    }
+        => HandleAsyncCore(command, cancellationToken);
 }
 ```
+
+El handler crea `StudyTask` (el dominio valida), aplica plan académico y etiquetas
+(`SetTags`, `SetAcademicPlan`), persiste con el repositorio y sincroniza recordatorios con
+`_reminderService.SyncTaskRemindersAsync(task, _timeProvider, cancellationToken)`.
+El recordatorio se programa después de persistir y un fallo de recordatorio se registra con
+`Debug.WriteLine` sin perder la tarea creada.
 
 **Anti-patrón:** handler que actualiza la UI, muestra un snackbar o navega. Eso pertenece al ViewModel.
 
 ### 7.2 Repositorios
 
-**Contrato** en `Application/*/Abstractions`; **implementación** en `Infrastructure/*/Repositories`.
+**Contrato** en `Application/<Módulo>/Abstractions`; **implementación** en
+`Infrastructure/<Módulo>/Repositories`.
 
 ```csharp
-// Application
+// Application/Tasks/Abstractions
 public interface ITaskRepository
 {
     Task<StudyTask?> GetByIdAsync(Guid id, CancellationToken ct = default);
@@ -442,106 +487,135 @@ public interface ITaskRepository
 **Reglas:**
 
 - El repositorio devuelve **entidades de dominio**, no entidades EF.
-- El mapeo entidad EF ↔ dominio ocurre en `Infrastructure/*/Mappers`.
-- Cada método abre su propio `DbContext` desde la fábrica.
+- El mapeo entidad EF ↔ dominio ocurre en `Infrastructure/*/Mappers` o en la persistencia del módulo.
+- Cada método abre su propio `DbContext` desde `IDbContextFactory<AppDbContext>`.
 - Los repositorios no contienen reglas de negocio.
-- Los índices se declaran en `AppDbContext` y se prueban en `DatabaseIndexPlanTests`.
+- Los índices se declaran en `AppDbContext` y se verifican en `DatabaseIndexPlanTests`.
+- `IReliableTaskRepository` es una capacidad opcional que implementa `TaskRepository` para detectar/actualizar de forma segura tareas existentes.
 
 **Deuda conocida:** no hay `IUnitOfWork`; las operaciones compuestas no son transaccionales.
-Ver §18.
+La sincronización de recordatorios ocurre después de guardar; un fallo de notificación no revierte
+la escritura ni se reintenta con outbox (el worker de reconciliación corrige estados pendientes).
 
 ### 7.3 Inyección de dependencias modular
 
-**Composición en `MauiProgram.cs`:**
+**Composición real en `MauiProgram.cs`:**
 
 ```csharp
+var databasePath = Path.Combine(FileSystem.AppDataDirectory, "procra-v3.db");
 builder.Services
-    .AddAcademicModule()
-    .AddTasksModule()
-    .AddHabitsModule()
-    .AddStressModule()
-    .AddStudyTechniquesModule()
-    .AddDashboardModule()
-    .AddDecisionEngine();
+    .AddPersistence(databasePath)
+    .AddCoreDependencyInjection()
+    .AddDashboardApplication().AddDashboardInfrastructure()
+    .AddAcademicApplication().AddAcademicInfrastructure()
+    .AddTasksApplication().AddTasksInfrastructure()
+    .AddStressApplication().AddStressInfrastructure()
+    .AddStudyTechniquesApplication().AddStudyTechniquesInfrastructure()
+    .AddHabitsApplication().AddHabitsInfrastructure();
+builder.Services.AddCollaborationApplication().AddCollaborationInfrastructure();
+builder.Services.AddMotivationApplication().AddMotivationInfrastructure();
 ```
 
-**Cada módulo** registra sus tres capas:
+Después de `builder.Build()` se llama a
+`PersistenceDependencyInjection.InitializeDatabase(app.Services)`, que aplica migraciones y
+bootstrap de bases anteriores. En `MainApplication` (Android) se inicializa
+`ReminderRuntime.Initialize(app.Services)` para que los receptores resuelvan servicios.
+
+**Cada módulo** registra sus capas con dos métodos:
 
 ```csharp
-public static class AcademicModule
+public static class DependencyInjection
 {
-    public static IServiceCollection AddAcademicModule(this IServiceCollection services)
-    {
-        services.AddAcademicApplication();
-        services.AddAcademicInfrastructure();
-        services.AddAcademicPresentation();
-        return services;
-    }
+    public static IServiceCollection AddAcademicApplication(this IServiceCollection services) { /* handlers, reglas, fachada */ }
+    public static IServiceCollection AddAcademicInfrastructure(this IServiceCollection services) { /* repositorios, persistencia */ }
 }
 ```
+
+**Servicios de plataforma registrados condicionalmente en `MauiProgram`:**
+
+| Condición | Registro |
+|---|---|
+| `#if ANDROID` | `IAppUsageService → AndroidAppUsageService` (singleton), `AndroidTaskReminderService` (singleton), `ITaskReminderService` y `IAcademicHelpReminderService → AndroidTaskReminderService` (singleton), `IReminderDiagnosticsService → AndroidReminderDiagnosticsService` (singleton) |
+| `#if !ANDROID` | `IAppUsageService → UnsupportedAppUsageService` (singleton) |
 
 **Ciclos de vida usados:**
 
 | Registro | Ciclo | Motivo |
 |---|---|---|
-| Handlers | `Transient` | Sin estado entre operaciones |
-| Repositorios | `Transient`/`Scoped` | Abren su propio contexto |
-| `IDbContextFactory<AppDbContext>` | `Singleton` (fábrica) | Crea contextos cortos |
-| ViewModels | `Transient` | Se recrean por navegación |
-| Páginas | `Transient` | Se recrean por navegación |
-| `PerformanceTracer` | `Singleton` | Métricas globales de arranque |
-| `IDecisionMemoryStore` | `Singleton` | Cooldown entre navegaciones |
+| Handlers, reglas `IDecisionRule` | `Transient` (las 5 reglas de Estrés son `Scoped`) | Sin estado entre operaciones |
+| Repositorios | `Scoped` | Abren su propio contexto |
+| `IDbContextFactory<AppDbContext>` | Singleton (fábrica EF) | Crea contextos cortos |
+| `IDecisionMemoryStore` / `DecisionEngine` | `Singleton` (memoria en RAM) | Comparte memoria entre evaluaciones |
+| `DatabasePerformanceInterceptor` | `Singleton` | Intercepta todas las consultas |
+| `TaskReminderService` (Infrastructure) | `Singleton` | Servicio de notificaciones base |
+| Páginas y ViewModels | `Transient` | Se recrean por navegación; reciben su ViewModel por constructor |
+| `TimeProvider` | `Singleton` (`TimeProvider.System` vía `TryAddSingleton`) | Reloj inyectable |
 
-**Regla:** un módulo nuevo debe registrarse en tres sitios: `Add<X>Application`, `Add<X>Infrastructure`,
-`Add<X>Presentation`, y luego en `MauiProgram`.
+**Regla:** un módulo nuevo debe registrarse en `Application` (`Add<X>Application`),
+`Infrastructure` (`Add<X>Infrastructure`), en `MauiProgram` y, si tiene páginas/ViewModels,
+en los registros `AddTransient` de `MauiProgram`.
 
 ### 7.4 Motor de reglas
 
 **Ubicación:** `src/ProcraStop.Core/Decisions/Engine/DecisionEngine.cs`.
 
-**Flujo:**
+**Flujo real de `Evaluate(DecisionContext context)`:**
 
 ```mermaid
 flowchart TD
-    A[DecisionContext] --> B[Filtrar reglas por IsMatch]
+    A[DecisionContext + señales] --> B[Filtrar reglas por IsMatch]
     B --> C[Excluir reglas en cooldown]
     C --> D{¿Hay reglas?}
     D -- No --> E[DefaultDecision]
-    D -- Sí --> F[Agrupar por categoría]
-    F --> G[Elegir la de mayor score]
-    G --> H[Registrar en memoria]
-    H --> I[DecisionResult]
+    D -- Sí --> F[CreateDecision context, signals para cada regla]
+    F --> G[Agrupar por Category y sumar Score]
+    G --> H[Elegir categoría con mayor TotalScore; primaria = Top de esa categoría]
+    H --> I[Secundarias: categorías siguientes compatibles, hasta 2]
+    I --> J[Repartir insights en TaskInsights / HabitInsights / SecondaryInsights]
+    J --> K[Actualizar memoria: LastDecisionType, LastDecisionTime, BurnoutAlertsLast24h]
+    K --> L[DecisionResult]
 ```
 
-**Contrato de regla:**
+**Detalles verificados del comportamiento actual:**
+
+1. **Filtro**: `IsMatch(context)` y `!IsInCooldown(rule, memory)`; si no queda ninguna regla, devuelve `DefaultDecision` (Warning si `Stress.CurrentLevel > 0.6`, si no Info). `DefaultDecision` no actualiza memoria.
+2. **Evaluación**: cada regla devuelve `DecisionResult` con `Message`, `Type`, `SuggestedAction?`, `Reason?`, `Score` y `Category`; no recibe estado mutado.
+3. **Agrupación**: se suma `Score` por `Category`; gana la categoría con mayor suma y su resultado de mayor `Score` es la decisión primaria.
+4. **Soporte**: se toman hasta 2 categorías siguientes compatibles (`misma categoría`, `Performance + Behavior`, o `Risk` con cualquier categoría). Los mensajes se reparten por categoría: `Performance → TaskInsights`, `Behavior/Recovery → HabitInsights`, resto → `SecondaryInsights`.
+5. **Memoria**: `UpdateMemory` guarda `LastDecisionType`, `LastDecisionTime` e incrementa `BurnoutAlertsLast24h` si `Type == Critical`. **No escribe `RuleCooldowns`**, aunque `DecisionMemory.RuleCooldowns` existe e `IsInCooldown` comprueba una ventana de 30 minutos: en la práctica el cooldown está declarado pero no se arma. `InMemoryDecisionMemoryStore` es un singleton en RAM y se pierde al reiniciar.
+6. **`Priority`**: la propiedad existe en `IDecisionRule` y en las reglas, pero el motor no la usa para desempatar ni seleccionar.
+
+**Contrato de regla real:**
 
 ```csharp
 public interface IDecisionRule
 {
-    int Priority { get; }
+    int Priority { get; }                 // declarada; el motor aún no la usa
     DecisionCategory Category { get; }
     bool IsMatch(DecisionContext context);
-    DecisionResult Evaluate(DecisionContext context);
+    DecisionResult CreateDecision(
+        DecisionContext context,
+        IReadOnlyList<UnifiedSignal> signals);
 }
 ```
 
-**Reglas actuales por módulo:**
+**Reglas registradas: 22 en total**
 
-| Módulo | Reglas |
-|---|---|
-| Tareas | `AvoidingHardTasksRule`, `MomentumRule`, `OverdueOverloadRule`, `OverPlanningRule`, `QuickWinRule` |
-| Hábitos | `HighDisciplineRule`, `HighFailureRule`, `LowConsistencyRule`, `MomentumGrowthRule`, `RecoveryMomentumRule` |
-| Estrés | `HighStressLowRecoveryRule`, `HighStressRisingRule`, `HighStressRule`, `RecoveryNeededRule`, `RecoveryOpportunityRule` |
-| Comportamiento transversal | `BurnoutRiskRule`, `BurnoutWithStressRule`, `FakeProductivityRule`, `FakeProductivityWithStressRule`, `LowStressHighEfficiencyRule`, `OverloadWithStressRule`, `StablePerformanceRule` |
+| Módulo | Registro | Reglas |
+|---|---|---|
+| Tareas (5) | `AddTasksApplication` | `OverdueOverloadRule`, `QuickWinRule`, `MomentumRule`, `OverPlanningRule`, `AvoidingHardTasksRule` |
+| Hábitos (5) | `AddHabitsApplication` | `HighDisciplineRule`, `LowConsistencyRule`, `RecoveryMomentumRule`, `HighFailureRule`, `MomentumGrowthRule` |
+| Estrés (5) | `AddStressApplication` (Scoped) | `HighStressRule`, `RecoveryNeededRule`, `HighStressRisingRule`, `HighStressLowRecoveryRule`, `RecoveryOpportunityRule` |
+| Núcleo — comportamiento (7) | `AddCoreDependencyInjection` | `FakeProductivityRule`, `BurnoutRiskRule`, `FakeProductivityWithStressRule`, `BurnoutWithStressRule`, `LowStressHighEfficiencyRule`, `OverloadWithStressRule`, `StablePerformanceRule` |
 
 **Reglas de diseño del motor:**
 
 1. **Determinismo**: mismo contexto + misma memoria ⇒ misma decisión.
-2. **Cooldown**: 30 minutos por regla para no repetir el mismo consejo.
-3. **Una principal + secundarias**: no saturar.
+2. **Cooldown**: la intención es 30 minutos por regla para no repetir el mismo consejo; hoy **no está operativo** porque `UpdateMemory` no registra `RuleCooldowns` (deuda §18).
+3. **Una principal + secundarias**: máximo 2 insights de apoyo.
 4. **Explicación obligatoria**: `Message`, `Reason`, `SuggestedAction`.
 5. **Prioridad**: debe usarse como desempate o eliminarse; hoy no se aplica en la selección.
-6. **Memoria efímera**: `InMemoryDecisionMemoryStore` se pierde al reiniciar. Documentarlo o persistirlo.
+6. **Memoria efímera**: `InMemoryDecisionMemoryStore` se pierde al reiniciar; documentarlo o persistirlo.
 7. **Versionado**: añadir `RulesVersion` cuando el estudio esté en curso.
 8. **No medir la VD**: el motor recomienda; no puntúa procrastinación.
 
@@ -549,7 +623,7 @@ public interface IDecisionRule
 
 1. Crear la clase en `Application/<Módulo>/Engine<Módulo>/Rules/`.
 2. Implementar `IsMatch` con señales tipadas del contexto.
-3. Implementar `Evaluate` devolviendo `DecisionResult` con mensaje, razón y acción.
+3. Implementar `CreateDecision(context, signals)` devolviendo `DecisionResult` con mensaje, razón, acción y `Score`.
 4. Registrarla en el `DependencyInjection` del módulo como `IDecisionRule`.
 5. Añadir prueba unitaria con caso positivo, negativo y límite.
 6. Documentarla en la tabla de catálogo.
@@ -559,8 +633,10 @@ public interface IDecisionRule
 **Qué son.** Servicios que combinan señales de varios módulos para producir un modelo de lectura
 para la UI (dashboard, analítica, resumen). No persisten estado.
 
-**Ejemplo:** `DashboardProjectionService` combina tareas, hábitos y estrés, construye
-`DecisionContext`, evalúa el motor y devuelve un modelo listo para la vista.
+**Implementación actual:** `Application/Dashboard` expone `IDashboardProjectionService`,
+`ISignalProjectionService` e `IDashboardMaintenanceService`, con `TrendEngine` en
+`Application/Dashboard/Core`; `Application/Tasks/Analytics/TaskAnalyticsService` y los
+servicios de ayuda académica/exámenes producen métricas D1/D2.
 
 **Reglas:**
 
@@ -573,115 +649,173 @@ para la UI (dashboard, analítica, resumen). No persisten estado.
 
 **Qué son.** Un punto de entrada simplificado para la UI cuando un módulo expone muchas operaciones.
 
-**Estado actual:** `CoursesFacade` funciona; `TasksFacade` lanza `NotImplementedException` y debe
-implementarse o eliminarse.
+**Estado actual:** implementadas `CoursesFacade`, `AcademicScheduleFacade` y `TasksFacade`
+(con `ICoursesFacade`, `IAcademicScheduleFacade`, `ITasksFacade`). No hay
+`NotImplementedException` en `src/`.
 
 **Regla:** una fachada solo agrupa; no añade lógica de negocio ni duplica handlers.
 
 ### 7.7 Mappers
 
-**Ubicación:** `Infrastructure/*/Mappers` (EF ↔ dominio) y `Application/*/Mappers` (dominio ↔ DTO).
+**Ubicación:** `Infrastructure/*/Mappers` y persistencia (EF ↔ dominio); `Application/*/Mappers`
+y `Core/Decisions/Mappers` (señales ↔ dominio/DTO).
 
 **Reglas:**
 
 - Un mapper es estático y sin estado.
-- `Rehydrate` reconstruye entidades sin disparar validaciones de creación.
+- `Rehydrate` / `FromPersistence` reconstruyen entidades sin disparar validaciones de creación.
 - `Create` aplica invariantes y fechas.
 - Nunca exponer entidades EF a la UI.
 
 ### 7.8 Servicios de plataforma
 
-**Ubicación:** `src/ProcraStop/Platforms/...` y `src/ProcraStop/Shared/Services`.
+**Ubicación:** interfaces en `Application` y en `Services/AppUsage` de la app; implementaciones
+en `Infrastructure` y en `Platforms/Android`.
 
-**Regla:** la interfaz vive en `Application`; la implementación específica de plataforma vive en la app MAUI.
+| Contrato | Implementación | Ubicación |
+|---|---|---|
+| `ITaskReminderService` | `TaskReminderService` | `src/ProcraStop.Infrastructure/Tasks/Services/TaskReminderService.cs` (Plugin.LocalNotification) |
+| `ITaskReminderService` + `IAcademicHelpReminderService` | `AndroidTaskReminderService` | `src/ProcraStop.Maui11/Platforms/Android/Services/AndroidTaskReminderService.cs` |
+| `IReminderDiagnosticsService` | `AndroidReminderDiagnosticsService` | `src/ProcraStop.Maui11/Platforms/Android/Services/AndroidReminderDiagnosticsService.cs` |
+| `IAppUsageService` | `AndroidAppUsageService` / `UnsupportedAppUsageService` | `Platforms/Android/Services/` y `Services/AppUsage/` |
+| Converters | `InvertedBoolConverter` | `Services/Converters/` |
 
-Ejemplo: `ITaskReminderService` (Application) con `TaskReminderService` (Infrastructure) y
-`AndroidTaskReminderService` (MAUI Android).
+**Regla:** la interfaz vive en `Application` (o en `Services/AppUsage` para presentación); la
+implementación específica de plataforma vive en la app MAUI. El code-behind no resuelve
+servicios con `App.Current?.Handler?.MauiContext`.
 
 ---
 
 ## 8. Dominio e invariantes
 
-### 8.1 `StudyTask`
+### 8.1 `StudyTask` y `Subtask`
 
-Entidad central. Campos relevantes para EPA:
+Entidad central. Campos relevantes:
 
 | Campo | Tipo | Uso |
 |---|---|---|
+| `Title` | `string` | No vacío |
+| `Description` | `string?` | Detalle |
+| `DueDate` | `DateTime?` | Fecha límite |
+| `ReminderDate` | `DateTime?` | Aviso de vencimiento |
+| `Priority` | `TaskPriority` | `Low`, `Medium`, `High` |
+| `Status` | `TaskItemStatus` | `Pending`, `InProgress`, `Completed` |
+| `IsArchived` | `bool` | Exclusión de métricas activas |
+| `CourseId` | `Guid?` | Vínculo con curso |
+| `EstimatedMinutes` | `int?` | Estimación |
 | `CreatedAtUtc` | `DateTime` | Inicio de la ventana de postergación |
+| `CompletedAtUtc` | `DateTime?` | Cierre |
+| `ActivityType` | `AcademicActivityType` | `Task`, `Reading`, `Exam`, `Deliverable` |
 | `PlannedStartDate` | `DateTime?` | Inicio previsto declarado |
 | `StartedAtUtc` | `DateTime?` | Primer avance real |
-| `DueDate` | `DateTime?` | Fecha límite |
-| `CompletedAtUtc` | `DateTime?` | Cierre |
+| `FirstStep` | `string?` | Activación conductual |
 | `PlannedReviewDate` | `DateTime?` | Revisión previa |
 | `ReviewedAtUtc` | `DateTime?` | Revisión realizada |
-| `ActivityType` | `AcademicActivityType` | `Task`, `Reading`, `Exam`, `Deliverable` |
-| `CourseId` | `Guid?` | Vínculo con curso |
-| `FirstStep` | `string?` | Activación conductual |
-| `IsArchived` | `bool` | Exclusión de métricas activas |
+| `Tags` | colección | Hasta 6 etiquetas; `SetTags` recorta `#`, elimina `\|`, quita duplicados |
+| `Subtasks` | `IReadOnlyCollection<Subtask>` | Hitos, capítulos o temas |
 
-**Invariantes:**
+**Invariantes y métodos:**
 
 1. `Title` no vacío.
 2. `PlannedStartDate` no puede ser posterior a `DueDate`.
-3. Un hito no puede planificarse después de la fecha límite.
-4. `Deliverable` requiere revisión después de los hitos.
-5. `Exam` genera un plan con temas y recuperación antes del examen.
-6. `Reading` usa subtareas como capítulos/secciones.
-7. Completar una tarea registra `CompletedAtUtc` y cancela recordatorios.
-8. Archivar cancela recordatorios y excluye de métricas activas.
+3. Un hito (`Subtask.PlannedDate`) no puede planificarse después de la fecha límite.
+4. `Exam` requiere `DueDate`; el plan de temas se genera con `ExamPlanBuilder`.
+5. `Deliverable` exige `MarkReviewed()` (con `ReviewedAtUtc`) antes de `Complete()`; la revisión solo aplica a `Deliverable`, debe ser ≤ `DueDate` y ≥ `PlannedStartDate`.
+6. `MarkReviewed()` exige todas las subtareas completadas.
+7. `Complete()` registra `CompletedAtUtc`; la cancelación de recordatorios la coordina el handler que llama a `SyncTaskRemindersAsync`.
+8. `Archive()` marca `IsArchived` y excluye de métricas activas; los handlers sincronizan/cancelan recordatorios.
+9. `Reading` usa subtareas como capítulos/secciones; el primer capítulo completo marca el primer avance.
+10. `SetReminder`, `SetEstimatedMinutes`, `SetTags`, `SetAcademicPlan` validan y asignan; `Start()` registra `StartedAtUtc`.
 
-### 8.2 `Course`
+### 8.2 `Course` y `ClassSchedule`
 
 | Campo | Tipo | Uso |
 |---|---|---|
+| `Name`, `Description`, `Color`, `CreatedAt` | — | Identidad y presentación |
 | `InterestLevel` | `int?` (1–5) | Contexto declarado opcional |
 | `DifficultyLevel` | `int?` (1–5) | Contexto declarado opcional |
 | `AppraisedAtUtc` | `DateTime?` | Momento de la valoración |
 
-**Invariante:** los valores deben estar entre 1 y 5 o ser `null`.
+**Invariante:** `SetAppraisal` exige que `InterestLevel` y `DifficultyLevel` estén entre 1 y 5
+o sean `null`.
 
-**Principio:** la valoración es contexto, **no** sustituto de la conducta. No se pregunta
-“¿te gusta este curso?” como mecanismo principal; se registra de forma opcional e híbrida.
+**Principio:** la valoración es contexto, **no** sustituto de la conducta.
 
-### 8.3 `AcademicHelpRequest`
+`ClassSchedule` modela el horario semanal: `CourseId`, `DayOfWeek`, `StartTicks`/hora de inicio,
+`EndTicks`/hora de fin, `Classroom`, `Instructor`, `ReminderMinutesBefore`, `IsActive`.
+El recordatorio de clase aún no se usa para asistencia (ver §17).
+
+### 8.3 `AcademicHelpRequest` y `AcademicHelpEvent`
 
 | Campo | Uso |
 |---|---|
+| `TaskId`, `CourseId` | Vínculo opcional con tarea/curso |
+| `Topic`, `Question` | Tema y pregunta concreta |
+| `Channel` | `CourseMaterial`, `Classmate`, `Teacher`, `AcademicSupport` |
+| `ContactName` | Persona o recurso de apoyo |
+| `Status` | `Planned`, `Requested`, `Resolved`, `Cancelled`, `Archived` |
 | `CreatedAtUtc` | Inicio de la necesidad |
 | `RequestedAtUtc` | Momento de pedir ayuda |
 | `ResolvedAtUtc` | Momento de resolver |
-| `Status` | `Planned`, `Requested`, `Resolved` |
-| `Channel` | `CourseMaterial`, `Classmate`, `Teacher` |
+| `ReminderAtUtc` | Recordatorio programado |
+| `Response`, `Solution`, `Notes`, `ResourceUsed` | Resultado registrado (`RecordOutcome`) |
+| `History` | `AcademicHelpEvent` (`Kind`, `OccurredAtUtc`) |
 
-**Invariante:** una solicitud requiere pregunta; el flujo es `Planned → Requested → Resolved`.
+**Invariante:** una solicitud requiere tema y pregunta; el flujo es
+`Planned → Requested → Resolved`, con `Cancel()`, `Archive()` y `Reopen()` permitidos según estado.
+Los eventos registran `Created`, `Edited`, `Requested`, `Resolved`, `Cancelled`, `Archived`,
+`Reopened`, `ReminderScheduled`, `OutcomeRecorded`.
 
-**Métrica:** consulta estancada si permanece en `Planned` ≥ 2 días.
+**Métricas:** tiempo hasta pedir ayuda, tiempo hasta resolver, consultas estancadas (≥ 2 días
+en `Planned` o sin resolver), resultados registrados y recordatorios.
 
-### 8.4 `ExamSimulation`
+### 8.4 `ExamSimulation` y `StudyTechniqueSession`
+
+**`ExamSimulation`:**
 
 | Campo | Regla |
 |---|---|
 | `ExamTaskId` | Vínculo al examen |
-| `Score` | Entero 0–100 |
-| `Mistakes` | Texto opcional ≤ 1000 caracteres; espacios → `null` |
-| `CreatedAtUtc` | Fecha del intento |
-
-**Invariante:** el puntaje fuera de 0–100 se rechaza.
+| `Score` | Entero 0–100; fuera de rango se rechaza |
+| `Errors` | Texto opcional ≤ 1000 caracteres; espacios → `null` |
+| `TakenAtUtc` | Fecha del intento |
 
 **Principio:** cada intento se conserva; no se sobrescribe el historial.
 
-### 8.5 `StudyTechniqueSession`
+**`StudyTechniqueSession`:**
 
 | Campo | Uso |
 |---|---|
-| `TaskId` | Vínculo opcional al examen |
-| `TechniqueCode` | Técnica aplicada |
-| `DurationMinutes` | Dedicación |
-| `Completed` | Cierre de la sesión |
+| `TaskId` | Vínculo opcional |
+| `CourseName`, `Topic` | Contexto académico |
+| `Technique` | `StudyTechniqueType` |
+| `PlannedMinutes`, `CompletedMinutes` | Dedicación |
+| `FocusBefore`, `EnergyBefore`, `ConfidenceBefore`, `ConfusionAfter` | Enteros 1–5 (se limitan al rango) |
+| `ProgressPercent` | 0–100 |
+| `PomodoroCycles` | Ciclos completados en Pomodoro |
+| `HelpStatus` | `AcademicHelpStatus` |
+| `StartedAtUtc`, `CompletedAtUtc`, `Notes` | Ciclo de vida de la sesión |
 
-**Invariante:** `Create` recibe `Guid? taskId` como último parámetro opcional; `Rehydrate` lo recibe
-segundo, después del `Id`.
+El creado por Pomodoro persiste la sesión al completar; el historial y la biblioteca de técnicas
+se alimentan de estas sesiones.
+
+### 8.5 Otras entidades
+
+- **`Habit` / `HabitLog`**: hábito con `Name`, `Unit`, `Target` (`HabitTarget`), `Schedule`
+  (`HabitSchedule`), `CompletionRule` (`HabitCompletionRule`), `Weight`, `IsActive`,
+  `TrackingType` (`Quantitative`, `Binary`); métodos `CalculateProgress`, `IsCompleted`,
+  `IsScheduledFor`, `IsCompleted(int value)`. `HabitLog`: `HabitId`, `Date`, `Value ≥ 0`, `Notes`.
+- **`StressRecord`**: `Level` en 0–1 (se limita con `Math.Clamp`), `Source` (`Manual`/`System`) y
+  `Timestamp` UTC. `StressRecord` es la única entidad de estrés; el check-in se registra con
+  fuente `Manual` (no hay una entidad separada de check-in).
+- **`CollaborativeProject`**: `Name` ≤ 160, `Objective` ≤ 1000, `DueDate?`, `IsArchived?`,
+  participantes únicos con nombre ≤ 120 (`CollaborativeParticipant`), asignaciones con una por
+  tarea (`CollaborativeAssignment`); una persona asignada debe pertenecer al proyecto; permite
+  alternar el completado de la asignación. Es colaboración **local**, sin identidad ni sincronización.
+- **`ProgressEvent`**: `Source`, `SourceKey`, `Kind`, `Description`, `Points`, `OccurredAtUtc`;
+  índice único por `(Source, SourceKey, Kind)` para evitar puntos duplicados.
+- **`Reward`**: `Name` ≤ 160, `Cost` 10–10000, `IsActive`.
+- **`RewardRedemption`**: registro de canje con fecha de canje (`RedeemedAtUtc`).
 
 ### 8.6 Enumeraciones
 
@@ -690,14 +824,34 @@ public enum AcademicActivityType { Task = 0, Reading = 1, Exam = 2, Deliverable 
 public enum TaskPriority { Low = 1, Medium = 2, High = 3 }
 public enum TaskItemStatus { Pending = 1, InProgress = 2, Completed = 3 }
 public enum TaskEffort { Unknown = 0, Quick = 1, Medium = 2, Heavy = 3 }
-public enum ReminderOffset { None = 0, OneMinuteBefore = 1, FiveMinutesBefore = 5, ThirtyMinutesBefore = 30, OneHourBefore = 60, OneDayBefore = 1440 }
+public enum ReminderOffset
+{
+    None = 0, OneMinuteBefore = 1, FiveMinutesBefore = 5,
+    ThirtyMinutesBefore = 30, OneHourBefore = 60, OneDayBefore = 1440
+}
+public enum HabitTrackingType { Quantitative = 1, Binary = 2 }
+public enum HabitUnit { Minutes = 1, Repetitions = 2, Sessions = 3 }
+public enum StressSource { Manual, System }
+public enum AcademicHelpEventKind
+{
+    Created, Edited, Requested, Resolved, Cancelled, Archived, Reopened,
+    ReminderScheduled, OutcomeRecorded
+}
+public enum AcademicHelpStatus { NotNeeded = 0, Suggested = 1, Requested = 2, Avoided = 3 }
+public enum HelpChannel { CourseMaterial = 0, Classmate = 1, Teacher = 2, AcademicSupport = 3 }
+public enum HelpRequestStatus { Planned = 0, Requested = 1, Resolved = 2, Cancelled = 3, Archived = 4 }
+public enum StudyTechniqueType
+{
+    Pomodoro = 1, ActiveRecall = 2, SpacedRepetition = 3, Feynman = 4, CornellNotes = 5,
+    Interleaving = 6, PracticeProblems = 7, ExamSimulation = 8, ConceptMap = 9, ErrorLog = 10
+}
 ```
 
 ---
 
 ## 9. Modelo de datos
 
-### 9.1 Tablas actuales
+### 9.1 Tablas actuales (17)
 
 | Tabla | Entidad de dominio | Propósito |
 |---|---|---|
@@ -707,11 +861,20 @@ public enum ReminderOffset { None = 0, OneMinuteBefore = 1, FiveMinutesBefore = 
 | `ClassSchedules` | `ClassSchedule` | Horario semanal |
 | `Habits` | `Habit` | Hábitos de estudio |
 | `HabitLogs` | `HabitLog` | Registro diario |
-| `StressCheckIns` | `StressCheckIn` | Check-in de bienestar |
-| `StudyTechniqueSessions` | `StudyTechniqueSession` | Sesiones de estudio |
-| `AcademicHelpRequests` | `AcademicHelpRequest` | Consultas académicas |
+| `StressRecords` | `StressRecord` | Check-in de bienestar y señales de estrés |
+| `StudyTechniqueSessions` | `StudyTechniqueSession` | Sesiones de técnicas y Pomodoro |
 | `ExamSimulations` | `ExamSimulation` | Historial de simulacros |
-| `DecisionMemories` | — | (si se persiste; hoy en RAM) |
+| `AcademicHelpRequests` | `AcademicHelpRequest` | Consultas académicas y resultados |
+| `CollaborativeProjects` | `CollaborativeProject` | Proyectos colaborativos locales |
+| `ProgressEvents` | `ProgressEvent` | Puntos de motivación (idempotentes) |
+| `Rewards` | `Reward` | Catálogo de recompensas |
+| `RewardRedemptions` | `RewardRedemption` | Canjes |
+| `SystemSnapshots` | — (persistencia de dashboard) | Instantáneas del sistema para proyecciones |
+| `ReminderHistory` | — (persistencia de notificaciones) | Historial de avisos |
+| `ReminderSchedules` | `ReminderSchedule` (Application) | Estado de avisos pendientes/reintentos |
+
+**No existe tabla `DecisionMemories`**: la memoria del motor vive en RAM
+(`InMemoryDecisionMemoryStore`). Tampoco hay tabla de check-ins de estrés (ver §8.5).
 
 ### 9.2 Relaciones principales
 
@@ -725,18 +888,27 @@ erDiagram
     Habit ||--o{ HabitLog : "HabitId"
     StudyTask ||--o{ AcademicHelpRequest : "TaskId (opcional)"
     Course ||--o{ AcademicHelpRequest : "CourseId (opcional)"
+    AcademicHelpRequest ||--o{ AcademicHelpEvent : "History"
+    StudyTask ||--o{ ReminderHistory : "TaskId"
+    StudyTask ||--o{ ReminderSchedules : "TaskId"
 ```
 
 ### 9.3 Índices
 
-Los índices se declaran en `AppDbContext` y se verifican con `DatabaseIndexPlanTests`:
+Los índices se declaran en `AppDbContext` con `HasIndex` y se verifican con
+`DatabaseIndexPlanTests` (9 planes de índice comprobados):
 
-- Tareas por estado y fecha.
-- Tareas por curso.
-- Subtareas por tarea.
-- Sesiones por técnica y por tarea.
-- Consultas por estado.
-- Simulacros por examen.
+- `Tasks`: `(IsArchived, DueDate)`, `(IsArchived, CreatedAtUtc)`.
+- `Courses` / `ClassSchedules`: `(IsActive, DayOfWeek, StartTicks)`, `(IsActive, Name)` y horario por curso.
+- `Subtasks`: `TaskId`.
+- `Habits` / `HabitLogs`: `(HabitId, Date)`, `Date`, `(IsActive, Name)`.
+- `StudyTechniqueSessions`: `TaskId`, `StartedAtUtc`.
+- `ExamSimulations`: `(ExamTaskId, TakenAtUtc)`.
+- `AcademicHelpRequests`: `(Status, CreatedAtUtc)`, `TaskId`; `AcademicHelpEvents`: `(TaskId, OccurredAtUtc)`, `OccurredAtUtc`.
+- `StressRecords`: `Timestamp`.
+- `ReminderSchedules`: `(Status, ScheduledForUtc)`; `ReminderHistory`: `(TaskId, OccurredAtUtc)`, `OccurredAtUtc`.
+- `ProgressEvents`: `(Source, SourceKey, Kind)` único y `OccurredAtUtc`; `RewardRedemptions`: `RedeemedAtUtc`.
+- `CollaborativeProjects`: `(IsArchived, DueDate)`; `Rewards`: `(IsActive, Cost)`.
 
 **Regla:** toda consulta frecuente nueva debe tener índice y prueba de plan.
 
@@ -754,9 +926,16 @@ Los índices se declaran en `AppDbContext` y se verifican con `DatabaseIndexPlan
 | `Tasks.StartedAtUtc` | `TEXT` | Sí | Primer avance |
 | `Tasks.DueDate` | `TEXT` | Sí | Límite |
 | `Tasks.CompletedAtUtc` | `TEXT` | Sí | Cierre |
+| `Tasks.ReviewedAtUtc` | `TEXT` | Sí | Revisión previa a entrega |
+| `Tasks.IsArchived` | `INTEGER` | No | Archivo lógico |
 | `Courses.InterestLevel` | `INTEGER` | Sí | 1–5 |
 | `Courses.DifficultyLevel` | `INTEGER` | Sí | 1–5 |
+| `Courses.AppraisedAtUtc` | `TEXT` | Sí | Fecha de valoración |
 | `ExamSimulations.Score` | `INTEGER` | No | 0–100 |
+| `ExamSimulations.Errors` | `TEXT` | Sí | ≤ 1000 caracteres |
+| `StressRecords.Level` | `REAL` | No | 0–1 |
+| `AcademicHelpRequests.Status` | `INTEGER` | No | 0–4 |
+| `ReminderSchedules.Status` | `INTEGER` | No | 0–4 (`Active`, `Delivered`, `Cancelled`, `Failed`, `Pending`) |
 
 > El diccionario completo debe generarse desde `AppDbContext` antes de la exportación de datos.
 
@@ -767,100 +946,166 @@ Los índices se declaran en `AppDbContext` y se verifican con `DatabaseIndexPlan
 ### 10.1 Configuración actual
 
 ```csharp
+services.TryAddSingleton(TimeProvider.System);
+services.AddSingleton<DatabasePerformanceInterceptor>();
 services.AddDbContextFactory<AppDbContext>((provider, options) =>
     options
         .UseSqlite($"Data Source={databasePath}")
         .AddInterceptors(provider.GetRequiredService<DatabasePerformanceInterceptor>()));
 ```
 
-- Ruta: `procra-v3.db` en el directorio de datos de la app.
-- Inicialización: `EnsureCreated()`.
-- Upgrades manuales: `PRAGMA table_info` + `ALTER TABLE ADD COLUMN`.
-- Tablas nuevas: `CREATE TABLE IF NOT EXISTS` (ejemplo: `ExamSimulations`).
-- Interceptor: `DatabasePerformanceInterceptor` mide consultas lentas.
+- Ruta: `procra-v3.db` en `FileSystem.AppDataDirectory`.
+- Inicialización: `PersistenceDependencyInjection.InitializeDatabase(app.Services)` al final de `CreateMauiApp`.
+- Interceptor: `DatabasePerformanceInterceptor` registra con `ILogger` las consultas SQL de **≥ 100 ms** como `Warning` con prefijo `[PERF]`.
+- Paquetes: `Microsoft.Data.Sqlite.Core 11.0.0`, `Microsoft.EntityFrameworkCore.Sqlite 11.0.0`, `Microsoft.EntityFrameworkCore.Design 11.0.0` (privado), `SQLitePCLRaw.bundle_green 2.1.10`.
 
-### 10.2 Por qué `EnsureCreated` es deuda
+### 10.2 Flujo de `InitializeDatabaseAsync`
 
-`EnsureCreated()` **no actualiza** una base existente:
+```text
+1. Crea un AppDbContext desde IDbContextFactory<AppDbContext>.
+2. Comprueba si existe la tabla "Tasks" (indica base anterior al historial EF).
+3. Lee las migraciones aplicadas (__EFMigrationsHistory).
+4. Si es base anterior:
+   a. Asegura la tabla AcademicHelpRequests si falta.
+   b. Si no hay migraciones aplicadas:
+      - completa columnas heredadas (Courses.InterestLevel/DifficultyLevel/AppraisedAtUtc,
+        StudyTechniqueSessions.TaskId);
+      - crea tablas heredadas si faltan (ExamSimulations, ReminderHistory, ReminderSchedules);
+      - inserta la migración baseline en __EFMigrationsHistory.
+5. Ejecuta siempre db.Database.MigrateAsync(ct):
+   - base nueva → aplica las 6 migraciones;
+   - base anterior ya marcada → aplica solo las migraciones pendientes.
+```
 
-- No añade tablas nuevas.
-- No añade columnas nuevas.
-- No versiona el esquema.
-- No permite revertir.
+El bootstrap es **idempotente** y se apoya en `PRAGMA table_info` + `ALTER TABLE ADD COLUMN` /
+`CREATE TABLE IF NOT EXISTS`; solo se ejecuta una vez sobre bases anteriores al historial de
+migraciones. El esquema de producción se crea solo con `MigrateAsync`; la creación directa de
+esquema de EF Core únicamente se usa en pruebas (`DatabaseIndexPlanTests`) y se menciona en un
+comentario histórico de `PersistenceDependencyInjection.cs`.
 
-En desarrollo se compensa con upgrades manuales idempotentes. En producción o en un estudio
-con datos reales, es insuficiente.
+### 10.3 Migraciones versionadas
 
-### 10.3 Estrategia de migración recomendada
+Ubicación: `src/ProcraStop.Infrastructure/DBContext/Migrations/`.
 
-1. Crear `Migrations/` con `dotnet ef migrations add InitialCreate`.
-2. Sustituir `EnsureCreated()` por `Migrate()` en `InitializeDatabase`.
-3. Mantener los upgrades manuales como *fallback* para bases ya existentes.
-4. Añadir una prueba que abra una base antigua y verifique que migra sin pérdida.
-5. Versionar el esquema con `__EFMigrationsHistory`.
+| Migración | Contenido |
+|---|---|
+| `20261121031319_InitialNet11` | Esquema base .NET 11 |
+| `20261123230523_AddTaskTags` | Etiquetas de tareas |
+| `20261127005550_AddAcademicHelpLifecycle` | Ciclo de vida de ayuda académica |
+| `20261127011329_AddAcademicHelpOutcomesAndReminders` | Resultados y recordatorios de ayuda |
+| `20261127014254_AddCollaborativeProjects` | Proyectos colaborativos |
+| `20261127015611_AddMotivationAndRewards` | Motivación, eventos de progreso y recompensas |
+
+`AppDbContextModelSnapshot.cs` refleja el modelo actual. `AppDbContextDesignFactory` permite
+generar migraciones en tiempo de diseño (`Data Source=procra-design.db`).
+
+**Crear una migración nueva:**
+
+```powershell
+dotnet ef migrations add <Nombre> --project src/ProcraStop.Infrastructure --startup-project src/ProcraStop.Infrastructure --context AppDbContext
+```
+
+**Regla:** no editar migraciones ya aplicadas; los cambios de esquema siempre van en una
+migración nueva y se verifican con `DatabaseInitializationTests` y `DatabaseIndexPlanTests`.
 
 ### 10.4 Reglas para cambios de esquema
 
 | Situación | Acción |
 |---|---|
-| Columna nueva nullable | `ALTER TABLE ... ADD COLUMN` idempotente |
-| Tabla nueva | `CREATE TABLE IF NOT EXISTS` + `DbSet` + configuración EF |
-| Columna obligatoria nueva | Añadir nullable, backfill, luego restricción |
-| Renombrado | Crear nueva, copiar, eliminar antigua, migrar |
-| Índice nuevo | `CREATE INDEX IF NOT EXISTS` + prueba de plan |
+| Columna nueva nullable | Añadir propiedad + configuración EF + migración nueva |
+| Columna obligatoria nueva | Añadir nullable, backfill en la migración, luego restricción |
+| Tabla nueva | `DbSet` + configuración EF + migración nueva (+ índices) |
+| Renombrado | Migración con `RenameColumn`/`RenameTable` o tabla nueva + copia + borrado |
+| Índice nuevo | `HasIndex` + migración nueva + prueba de plan en `DatabaseIndexPlanTests` |
+| Base anterior al historial EF | El bootstrap de `InitializeDatabaseAsync` se ejecuta una sola vez; no añadir ahí lógica de esquemas nuevos (usar migraciones) |
 
 ### 10.5 Respaldo y recuperación
 
 - La base local no se respalda automáticamente.
-- `android:allowBackup="true"` expone los datos a copias del sistema; para investigación debe
-  desactivarse o documentarse.
+- `android:allowBackup="true"` en `AndroidManifest.xml` expone los datos a copias del sistema;
+  para investigación debe desactivarse o documentarse.
 - Antes de un cambio de esquema, exportar o copiar la base.
-
----
+- No borrar automáticamente la base en cada inicio; `procra-v3.db` conserva datos entre versiones.
 
 ## 11. Notificaciones multiplataforma
 
 ### 11.1 Arquitectura
 
 ```text
-Application/ITaskReminderService          contrato
+Application/Tasks/Abstractions/ITaskReminderService           contrato de avisos de tarea
+Application/StudyTechniques/Abstractions/IAcademicHelpReminderService   contrato de aviso de ayuda
+Application/Notifications/IReminderDiagnosticsService        diagnóstico y reconciliación
+Application/Notifications/IReminderScheduleRepository        estado persistido de avisos
+Application/Notifications/IReminderHistoryRepository         historial de avisos
         │
-        ├─ Infrastructure/Tasks/Services/TaskReminderService      implementación base (Plugin.LocalNotification)
-        └─ Platforms/Android/Services/AndroidTaskReminderService  implementación Android (AlarmManager + WorkManager)
+        ├─ Infrastructure/Tasks/Services/TaskReminderService            implementación base (Plugin.LocalNotification)
+        └─ Platforms/Android/Services/AndroidTaskReminderService        implementación Android
+             (AlarmManager + WorkManager + receptores propios; ITaskReminderService + IAcademicHelpReminderService)
 ```
 
-### 11.2 Dos avisos independientes
+En Android, `MauiProgram` registra `AndroidTaskReminderService` como singleton y lo expone
+como `ITaskReminderService` y `IAcademicHelpReminderService`; `AndroidReminderDiagnosticsService`
+se registra como `IReminderDiagnosticsService`. En otros targets queda la implementación base
+de Infrastructure (`TaskReminderService`), registrada en `AddTasksInfrastructure`.
 
-| Aviso | Método | Programación | Cancelación |
+`TaskReminderSchedulingExtensions.SyncTaskRemindersAsync` (en
+`Application/Tasks/Services/TaskReminderSchedulingExtensions.cs`) es el único punto que decide
+qué programar o cancelar tras crear, actualizar, completar, archivar o cambiar subtareas de una
+tarea. Los handlers lo invocan; no duplicar la lógica en la UI.
+
+### 11.2 Avisos independientes
+
+| Aviso | Método del contrato | Programación | Cancelación |
 |---|---|---|---|
-| Vencimiento | `ScheduleAsync` | `ReminderDate` | `CancelDueReminderAsync` |
+| Vencimiento | `ScheduleAsync` | `ReminderDate` de la tarea | `CancelDueReminderAsync` |
 | Inicio previsto | `ScheduleStartReminderAsync` | 08:00 de `PlannedStartDate` o pocos minutos después si ya pasó | `CancelStartReminderAsync` |
+| Ayuda académica | `IAcademicHelpReminderService.ScheduleAsync` | `AcademicHelpRequest.ReminderAtUtc` | `IAcademicHelpReminderService.CancelAsync` |
+| Todos los de una tarea | — | — | `CancelAsync` |
 
-**Regla:** una tarea puede tener ambos avisos activos a la vez. Completar, archivar o iniciar
-cancela los avisos correspondientes mediante `SyncTaskRemindersAsync`.
+**Regla:** una tarea puede tener vencimiento e inicio activos a la vez. Completar o archivar
+cancela los avisos que correspondan; `SyncTaskRemindersAsync` es la vía única.
 
-### 11.3 Ciclo de vida centralizado
+### 11.3 Reconciliación y estado persistido
 
-`TaskReminderSchedulingExtensions.SyncTaskRemindersAsync` es el único punto que decide qué
-programar o cancelar. Todos los handlers deben usarlo; no duplicar la lógica.
+- `ReminderSchedules` guarda cada aviso (`TaskId`, `Kind`, `ScheduledForUtc`, `Status`,
+  `Attempts`, `NextAttemptUtc`, `LastError`, ...) y `ReminderHistory` registra lo ocurrido.
+- `ReminderScheduleStatus`: `Active = 0`, `Delivered = 1`, `Cancelled = 2`, `Failed = 3`, `Pending = 4`.
+- `AndroidTaskReminderService.ReconcileAsync(bool audit)` reprograma avisos activos/pendientes y
+  audita el estado; se ejecuta al iniciar (`MainActivity.OnCreate`), desde los receptores y
+  periódicamente cada **12 horas** con `WorkManager` (`ReminderReconciliationWorker`, trabajo
+  periódico único `procrastop-reminder-reconciliation`).
+- `ReminderRuntime` guarda el `IServiceProvider` inicializado en `MainApplication` para que
+  receptores y worker resuelvan el servicio.
 
 ### 11.4 Android
 
-- `AlarmManager` para alarmas exactas.
-- `WorkManager` (Xamarin.AndroidX.Work.Runtime) para trabajos diferidos.
-- `SharedPreferences` para persistir el estado de los avisos.
-- Permisos: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`.
-- Deep link: `procrastop://task/{id}`.
-- **Deuda:** `MainActivity` no implementa `OnNewIntent`; al tocar la notificación se abre la app
-  pero no la tarea.
+- **Canales**: `task_due_reminders_v3`, `task_start_reminders_v3`, `task_summary_v1`,
+  `academic_help_v1` (creados/asegurados por `AndroidReminderDiagnosticsService.EnsureChannels`).
+- **Programación**: `AlarmManager` para alarmas exactas; `WorkManager`
+  (`Xamarin.AndroidX.Work.Runtime 2.11.0`, solo target Android) para reconciliación diferida.
+- **Receptores**: `TaskReminderReceiver` (entrega de una alarma concreta, no exportado) y
+  `TaskReminderSystemReceiver` (exportado; `BOOT_COMPLETED`, `TIME_CHANGED`, `TIMEZONE_CHANGED`,
+  `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → `ReconcileAsync`).
+- **Permisos declarados** en `Platforms/Android/AndroidManifest.xml`: `POST_NOTIFICATIONS`,
+  `SCHEDULE_EXACT_ALARM`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE`,
+  `INTERNET`, `PACKAGE_USAGE_STATS`.
+- **Apertura desde la notificación**: la notificación lleva `Intent.Data` con
+  `procrastop://task/{id}` o `procrastop://academic-help/{id}`. `MainActivity` captura el
+  intent en `OnCreate` y en `OnNewIntent` (`LaunchMode.SingleTop`) y navega con
+  `ShellNavigation.GoToAsync(Routes.EditTaskEditor(id))` o
+  `Routes.OpenAcademicHelpDetail(id)`. El manifiesto **no** declara un `intent-filter` para el
+  esquema: el enlace funciona desde las notificaciones de la app, no como App Link externo.
 
 ### 11.5 Reglas de implementación
 
 1. Usar un ID de notificación estable derivado del GUID (no `Guid.GetHashCode()`).
-2. Solicitar `POST_NOTIFICATIONS` en runtime en Android 13+ con explicación.
+2. Solicitar `POST_NOTIFICATIONS` en runtime en Android 13+ con explicación; si falta permiso,
+   registrar el evento y no fallar.
 3. No usar `Task.Delay` artificial ni logs con emojis en producción.
-4. Verificar permiso antes de mostrar; si falta, registrar el evento y no fallar.
-5. Probar el ciclo completo: crear → programar → iniciar → cancelar.
+4. Verificar permiso antes de mostrar; si falta, registrar y dejar el aviso en estado pendiente
+   para la reconciliación.
+5. Probar el ciclo completo: crear → programar → iniciar → cancelar; y la apertura desde la
+   notificación con la app cerrada y en segundo plano.
 
 ---
 
@@ -868,22 +1113,69 @@ programar o cancelar. Todos los handlers deben usarlo; no duplicar la lógica.
 
 ### 12.1 Estado actual
 
-- `Shell` con `FlyoutBehavior="Flyout"`.
-- **6 ítems de flyout**: Tareas, Académico, Inicio, Técnicas de estudio, Hábitos, Configuración.
-- **12 tabs** en total.
-- Rutas globales registradas en `AppShell.xaml.cs`: `task-detail`, `CreateTaskPage`, `edit-task`, `TechniqueRecommendationPage`, `StudySessionHistoryPage`, `AcademicHelpPage`, `CreateHabitPage`, `habit-track`.
-- “Dashboard” dentro de Tareas apunta a `TaskAnalyticsPage`, no al dashboard general.
-- “Configuración” es un placeholder “Próximamente”.
+`AppShell.xaml` usa **Shell con Flyout**:
 
-### 12.2 Problemas
+- `FlyoutBehavior="Flyout"`, `FlyoutIsPresented="False"`, `FlyoutWidth="300"`,
+  `FlyoutHeaderBehavior="CollapseOnScroll"`.
+- Cabecera de flyout con monograma "P", título "ProcraStop" y pie "ProcraStop · .NET MAUI 11".
+- Primer `FlyoutItem` con `FlyoutDisplayOptions="AsMultipleItems"`: agrupa **4 tabs**:
+  Inicio (`DashboardPage`), Tareas (`TasksPage`, `Shell.FlyoutItemIsVisible="False"`),
+  Hábitos (`HabitsPage`, `Shell.FlyoutItemIsVisible="False"`) y Ajustes (`SettingsPage`).
+  Los tabs Tareas y Hábitos se ocultan del flyout, pero siguen en la barra inferior.
+- **5 `FlyoutItem` adicionales**, todos con `Shell.TabBarIsVisible="False"`:
 
-1. **Etiquetas duplicadas**: “Dashboard” aparece en Tareas y en Hábitos.
-2. **Jerarquía confusa**: “Inicio” es un ítem separado de “Tareas”.
-3. **Flujos mezclados**: Hábitos y Técnicas pertenecen a autorregulación, pero están separados.
-4. **Placeholder**: Configuración no existe.
-5. **12 tabs** superan la capacidad de exploración cómoda en móvil.
+| Flyout | Ruta de `ShellContent` | Página |
+|---|---|---|
+| Cursos y horarios | `AcademicMenuPage` | `AcademicPage` |
+| Ayuda académica | `StudyToolsMenuPage` | `StudyToolsPage` |
+| Proyectos colaborativos | `CollaborativeProjectsPage` | `CollaborativeProjectsPage` |
+| Bienestar digital | `AppUsagePage` | `AppUsagePage` |
+| Componentes | `DesignSystemPage` | `DesignSystemPage` |
 
-### 12.3 Arquitectura de información recomendada
+- **Rutas globales** registradas idempotentemente en `AppShell.xaml.cs` con guard
+  `_routesRegistered` (14):
+
+| Constante en `Navigation/Routes.cs` | Ruta | Página |
+|---|---|---|
+| `TaskEditor` | `task-editor` | `TaskEditorPage` |
+| `CreateHabit` | `create-habit` | `CreateHabitPage` |
+| `HabitDetail` | `habit-detail` | `HabitDetailPage` |
+| `NotificationCenter` | `notification-center` | `NotificationCenterPage` |
+| `Academic` | `courses-schedule` | `AcademicPage` |
+| `AcademicHelp` | `academic-help` | `AcademicHelpPage` |
+| `AcademicHelpDetail` | `academic-help-detail` | `AcademicHelpDetailPage` |
+| `StudyTools` | `study-tools` | `StudyToolsPage` |
+| `Pomodoro` | `study-pomodoro` | `PomodoroPage` |
+| `TechniqueLibrary` | `study-techniques` | `TechniqueLibraryPage` |
+| `StudyHistory` | `study-history` | `StudyHistoryPage` |
+| `ExamPreparation` | `exam-preparation` | `ExamPreparationPage` |
+| `Motivation` | `motivation-progress` | `MotivationPage` |
+| `DesignSystem` | `design-system` | `DesignSystemPage` |
+
+`Routes.cs` expone además constructores de ruta con query string:
+`CreateTaskEditor(activityType)`, `EditTaskEditor(taskId)`, `OpenHabitDetail(habitId)`,
+`OpenAcademicHelpDetail(requestId)`, `OpenAcademicHelp(courseId?, taskId?)`,
+`OpenExamPreparation(taskId?)`.
+
+**Nuance real de rutas duplicadas por tipo de página:** `AcademicPage`, `StudyToolsPage` y
+`DesignSystemPage` existen a la vez como `ShellContent` (rutas `AcademicMenuPage`,
+`StudyToolsMenuPage`, `DesignSystemPage`) y como ruta global (`courses-schedule`, `study-tools`,
+`design-system`). Como los nombres de ruta son distintos no se ha observado el error
+`Ambiguous routes matched`, pero es una duplicación frágil: la misma página se alcanza por dos
+caminos con pilas distintas. Deuda a consolidar (§18).
+
+### 12.2 Problemas actuales
+
+1. **Destinos de primer nivel de facto**: 4 tabs + 5 entradas de flyout con páginas propias
+   (Cursos, Ayuda, Colaboración, Bienestar digital, Componentes), más rutas globales.
+2. **Flyout como interfaz real** pese a que el diseño original priorizaba navegación inferior;
+   la UI de navegación sigue siendo la del Shell (`FlyoutItem` + `Tab`), no un TabBar custom.
+3. **Rutas duplicadas por tipo de página** (ver §12.1).
+4. **Ajustes incompleto**: `SettingsPage` solo enlaza al centro de notificaciones; apariencia
+   manual "Próximamente".
+5. No hay página de onboarding ni de consentimiento.
+
+### 12.3 Arquitectura de información recomendada (propuesta)
 
 ```text
 Inicio (Hoy)
@@ -922,142 +1214,103 @@ Perfil / Configuración
 
 ### 12.4 Reglas de navegación
 
-- Máximo **5 destinos** de primer nivel.
+- Máximo **5 destinos** de primer nivel (hoy el flyout muestra más; es deuda de UX).
 - Un destino = una intención del estudiante, no un módulo técnico.
-- Las rutas de detalle se registran con `Routing.RegisterRoute`.
-- **Nunca registrar con `Routing.RegisterRoute` una página que ya es `ShellContent`/`Tab`/`FlyoutItem`.** Hacerlo crea dos coincidencias y MAUI lanza `Ambiguous routes matched for: ...`, dejando Shell en un estado inconsistente.
-- Para ir a un tab o contenido existente de Shell, usar ruta absoluta: `await Shell.Current.GoToAsync("//PomodoroPage")`.
-- Para páginas de detalle registradas globalmente, usar ruta relativa: `await Shell.Current.GoToAsync(nameof(CreateTaskPage))`.
-- Los parámetros se pasan por `IQueryAttributable` o query properties.
-- No anidar más de dos niveles.
-- La navegación no debe contener lógica de negocio.
+- Las rutas de detalle se registran con `Routing.RegisterRoute` en `AppShell.xaml.cs` y sus
+  constantes viven en `Navigation/Routes.cs`.
+- **Nunca registrar con `Routing.RegisterRoute` una ruta que ya es ruta de `ShellContent`.**
+- No duplicar un mismo tipo de página como `ShellContent` y como ruta global (ver §12.1).
+- Los parámetros viajan por query string (`?id=`, `?taskId=`, `?habitId=`, `?activityType=`)
+  y el destino los lee con `IQueryAttributable` o `[QueryProperty]`.
+- No anidar más de dos niveles de detalle.
+- La navegación no contiene lógica de negocio y no usa `Shell.Current.GoToAsync` fuera de
+  `ShellNavigation` (salvo el caso ya implementado en `MainActivity` para el intent de
+  notificación, que igualmente pasa por `ShellNavigation`).
 
-### 12.5 Migración de navegación (pasos)
+### 12.5 Migración de navegación (pasos propuestos)
 
-1. Crear `TodayPage` y mover el dashboard general allí.
-2. Renombrar “Dashboard” de Tareas a “Analítica”.
-3. Agrupar Técnicas + Pomodoro + Biblioteca + Exámenes + Ayuda en “Estudio”.
-4. Mover Hábitos y Bienestar a “Progreso”.
-5. Convertir Configuración en página real.
-6. Reducir tabs; usar `ShellContent` con rutas y navegación por intención.
+1. Consolidar la duplicación de `AcademicPage`, `StudyToolsPage` y `DesignSystemPage` en una
+   sola vía por página.
+2. Revisar qué entradas del flyout deben ser destino de primer nivel (ideal ≤ 5) y cuáles
+   rutas globales accesibles desde Dashboard/Estudio.
+3. Resolver `SettingsPage` completo (tema, notificaciones, datos, acerca de).
+4. Añadir la pantalla de onboarding/consentimiento cuando exista el flujo de investigación.
+5. Verificar cada ruta con `Routes.cs`, `ShellNavigation` y prueba manual en Android y Windows.
 
 ### 12.6 Navegación segura y resiliencia de UI
 
-La corrección de rutas de Shell eliminó la ambigüedad, pero una app MAUI
-sigue expuesta a caídas por excepciones no observadas. Se añadieron tres
-piezas transversales:
-
 | Pieza | Archivo | Responsabilidad |
 |---|---|---|
-| `AppCrashLogger` | `src/ProcraStop/Diagnostics/AppCrashLogger.cs` | Captura `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` y, en Android, `AndroidEnvironment.UnhandledExceptionRaiser`. Escribe la traza en `FileSystem.AppDataDirectory/procrastop-crash.log` con rotación a 1 MB. |
-| `ShellNavigation` | `src/ProcraStop/Shared/Services/ShellNavigation.cs` | Envuelve `Shell.Current.GoToAsync` con guarda de `null`, `try/catch`, compuerta de serialización y log. Devuelve `bool` en lugar de propagar la excepción. |
-| `SafeUi` | `src/ProcraStop/Shared/UI/SafeUi.cs` | Ejecuta trabajo asíncrono disparado desde `async void` y registra cualquier error. |
-| `NavigationSmokeTest` | `src/ProcraStop/Diagnostics/NavigationSmokeTest.cs` | Recorre todas las rutas de la app y deja por paso una línea en el log (ruta, página resultante, handler, opacidad). Diagnóstico opt-in. |
+| `ShellNavigation` | `src/ProcraStop.Maui11/Navigation/ShellNavigation.cs` | Compuerta estática con lease: serializa navegaciones y **descarta** peticiones concurrentes (doble toque) en vez de encolarlas; devuelve `bool`; recupera una lease obsoleta tras **8 s**; registra `[PS-NAV]` con `Trace.WriteLine`; `GoBackAsync` solo retrocede si hay pila (`NavigationStack.Count > 1`) o modal. |
+| `RecoverAfterResume` | `ShellNavigation.cs` + `App.xaml.cs` | `App.OnResume()` libera la compuerta (`ShellNavigation.RecoverAfterResume()`) y dispara el evento `AppResumed`. |
+| `SafeUi` | `src/ProcraStop.Maui11/Services/SafeUi.cs` | `SafeUi.RunAsync(Func<Task> action, string context)` envuelve trabajo asíncrono disparado desde `async void` y registra cualquier error con `Trace.WriteLine("[PS-UI] ...")`. |
+| `Routes` | `src/ProcraStop.Maui11/Navigation/Routes.cs` | Constantes y constructores de rutas; única fuente de strings de navegación. |
+
+**Diagnóstico disponible:** trazas de `System.Diagnostics.Trace` con prefijos `[PS-NAV]`
+(navegación aceptada, descartada, error, compuerta obsoleta recuperada, compuerta recuperada
+tras reanudar) y `[PS-UI]` (errores en trabajo de UI). En desarrollo se ven en la salida de
+depuración del IDE o con `adb logcat` en Android. **No existe** un logger a archivo, un servicio
+de crash reporting ni un test de humo de navegación automatizado; la verificación de rutas es
+manual y por compilación/pruebas.
 
 Reglas obligatorias:
 
-1. **Ningún `async void` sin protección.** Los `OnAppearing`, eventos de
-   messenger y lambdas de `PropertyChanged` deben ejecutarse dentro de
-   `SafeUi.RunAsync` o tener `try/catch` con `AppCrashLogger.Log`.
-2. **No usar `Shell.Current` directamente en ViewModels.** Usar
-   `ShellNavigation.GoToAsync`. Si se necesita un `DisplayAlert`, validar
-   `Shell.Current is { } shell` antes de usarlo.
-3. **No resolver servicios con `App.Current?.Handler?.MauiContext`.** Un
-   `ContentView` instanciado por XAML no recibe DI por constructor: la página
-   contenedora debe inyectar su ViewModel y asignarlo a `BindingContext`
-   (patrón usado por `DashboardView` → `StressCheckInView`).
-4. **Los converters deben tolerar `null`.** Un binding puede entregar `null`
-   antes de que el `BindingContext` esté resuelto.
-5. **El snackbar no debe bloquear ni sobrevivir a la página.** Se cierra solo,
-   serializa peticiones y `BasePage.OnDisappearing` llama a `HideNow()`.
-6. **Serializar la navegación.** `ShellNavigation` usa una compuerta global:
-   dos navegaciones simultáneas (doble toque) dejan el pipeline de Shell en un
-   estado del que no se recupera. Una segunda petición concurrent se descarta
-   y queda registrada, no se encola.
-7. **No desapilar a ciegas.** `GoBackAsync` verifica que exista una página
-   apilada o un modal antes de ejecutar `".."`.
+1. **Ningún `async void` sin protección.** Los `OnAppearing` async deben ejecutarse dentro de
+   `SafeUi.RunAsync` o tener `try/catch` con `Trace.WriteLine`.
+2. **No usar `Shell.Current` directamente en ViewModels.** Usar `ShellNavigation.GoToAsync` /
+   `GoBackAsync`.
+3. **No resolver servicios con `App.Current?.Handler?.MauiContext`.** Las páginas y ViewModels
+   se registran en DI y se inyectan por constructor.
+4. **Los converters deben tolerar `null`.** Un binding puede entregar `null` antes de que el
+   `BindingContext` esté resuelto (`InvertedBoolConverter` debe devolver un valor seguro).
+5. **No desapilar a ciegas.** `GoBackAsync` verifica pila/modal antes de `".."`.
+6. **Serializar la navegación.** Toda navegación de la UI pasa por `ShellNavigation`; una
+   segunda petición concurrente se descarta y se registra, no se encola.
+7. **La capa flotante (bottom sheet) se declara en XAML** (p. ej. `PSAddSheet`); no se
+   reparenta `Content` en runtime.
 
 ### 12.7 NullReferenceException en bindings compilados: causa raíz y prohibición
 
-**Síntoma.** Al entrar en una pantalla y volver (por ejemplo, Inicio → volver a
-Tareas) la app moría con:
+**Síntoma.** En bindings compilados dentro de plantillas se observó:
 
-```
+```text
 System.NullReferenceException
-  Microsoft.Maui.Controls.BindingBase.CreateTypedBindingFrom_bindingExtension27(...)
+  Microsoft.Maui.Controls.BindingBase.CreateTypedBindingFrom_bindingExtension...
   getter: source => (source.OpenDetailCommand, true)
 ```
 
 **Causa raíz.** Dos hechos combinados:
 
-1. Los bindings dentro de `DataTemplate` usaban
-   `Source={RelativeSource AncestorType={x:Type viewModels:MiViewModel}}`.
-   MAUI resuelve ese `RelativeSource` **recorriendo el árbol visual** en busca
-   de un ancestro cuyo `BindingContext` sea del tipo indicado. Si en ese
-   instante el árbol está desconectado, la resolución devuelve `null` y MAUI
-   aplica el binding compilado con `source == null` → el getter generado
-   (`source.Prop`) lanza `NullReferenceException`.
-2. `BasePage` envolvía el contenido de la página en un `AbsoluteLayout` desde
-   `OnHandlerChanged`, lo que obligaba a ejecutar `Content = null`. En ese
-   instante el contenido quedaba **desconectado de la página**: el
-   `BindingContext` heredado pasaba a `null` y los `CollectionView` perdían su
-   handler, por lo que MAUI volvía a inflar sus plantillas mientras estaban
-   sueltas, con el origen de la binding en `null`.
+1. Un binding dentro de `DataTemplate` con
+   `Source={RelativeSource AncestorType={x:Type viewModels:MiViewModel}}`. MAUI resuelve
+   `RelativeSource` **recorriendo el árbol visual** en busca de un ancestro cuyo `BindingContext`
+   sea del tipo indicado. Si en ese instante el árbol está desconectado, la resolución devuelve
+   `null` y el getter compilado (`source.Prop`) lanza `NullReferenceException`.
+2. Reparentar el contenido de una página en runtime (envolverlo, moverlo o asignar
+   `Content = null` desde `OnHandlerChanged` u otro handler) desconecta el contenido de la
+   página: el `BindingContext` heredado pasa a `null`, los `CollectionView` pierden su handler
+   y MAUI vuelve a inflar plantillas con el origen de la binding en `null`.
 
-**Corrección aplicada.**
+**Corrección y regla vigente.**
 
-1. `BasePage` ya **no reparenta el contenido en runtime**. El `CustomSnackbar`
-   se declara en el XAML de cada página que lo usa (`TasksPage`,
-   `TaskDetailPage`, `HabitListPage`) y se registra con
-   `InitializeSnackbar(snackbarService, SnackbarHost)`.
-2. Todas las bindings de plantilla que dependían de `RelativeSource` se
-   migraron a `x:Reference`, que se resuelve **en tiempo de parseo** y por
-   tanto nunca es `null`:
+1. **Nunca reparentar el `Content` de una página en runtime.** Las capas flotantes se declaran
+   en el XAML de la página.
+2. Dentro de un `DataTemplate`, **nunca** usar `RelativeSource` para alcanzar el ViewModel de la
+   página: usar `x:Reference` a un elemento nombrado en el mismo namescope del archivo XAML
+   (normalmente la raíz con `x:Name="PageRoot"`), que se resuelve en tiempo de parseo:
 
    ```xml
-   <!-- Antes (frágil) -->
-   Command="{Binding OpenDetailCommand, Source={RelativeSource AncestorType={x:Type viewModels:TasksPageViewModel}}}"
+   <!-- Prohibido dentro de DataTemplate -->
+   Command="{Binding OpenDetailCommand,
+             Source={RelativeSource AncestorType={x:Type viewModels:TasksPageViewModel}}}"
 
-   <!-- Ahora (robusto) -->
-   Command="{Binding Path=BindingContext.OpenDetailCommand, Source={x:Reference PageRoot}}"
+   <!-- Correcto -->
+   Command="{Binding Path=BindingContext.OpenDetailCommand,
+                     Source={x:Reference PageRoot}}"
    ```
 
-   `PageRoot` es el elemento raíz de la página (o la propia página) con
-   `x:Name="PageRoot"`.
-
-**Regla para futuros cambios.**
-
-- Dentro de un `DataTemplate`, **nunca** usar `RelativeSource` para alcanzar
-  el ViewModel de la página: usar `Source={x:Reference <elemento con nombre>}`.
-- **Nunca** reparentar el `Content` de una página en runtime (ni envolverlo en
-  otro contenedor). Si se necesita una capa flotante, se declara en el XAML.
-- Los `x:Name` se declaran en el elemento **padre** de la plantilla, de modo
-  que la referencia existe en el mismo *namescope* del archivo XAML.
-
-**Verificación.** El test de humo comprueba, además de que la navegación llega
-a la página esperada, que ningún `TapGestureRecognizer` de las plantillas queda
-con `Command == null` (la symptom que indicaba una binding sin resolver):
-
-```powershell
-$env:PROCRASTOP_NAV_SMOKE = "1"
-.\src\ProcraStop\bin\Debug\net10.0-windows10.0.19041.0\win-x64\ProcraStopApp.exe
-# luego leer procrastop-crash.log
-```
-
-Salida esperada: `NAV-SMOKE <ruta> -> ok=True page=... match=True handler=True
-opacity=1.00` y `gestures <página>: total=N sinComando=0` (los gestos con
-evento `Tapped` y el propio tap del snackbar no llevan `Command`).
-
-Diagnóstico en campo:
-
-```powershell
-# Ruta del log en Android (ejemplo con adb)
-adb shell run-as com.companyname.procrastop cat files/procrastop-crash.log
-```
-
-En Windows el archivo está en
-`%LOCALAPPDATA%\Packages\<PackageId>\LocalState\procrastop-crash.log` o en la
-ruta que devuelva `FileSystem.AppDataDirectory`.
+3. Los `x:Name` referenciados se declaran en un elemento ancestro de la plantilla dentro del
+   mismo archivo XAML. En `Maui11` hay **0 usos de `RelativeSource`** en los 41 archivos XAML.
 
 ---
 
@@ -1067,83 +1320,155 @@ ruta que devuelva `FileSystem.AppDataDirectory`.
 
 | Métrica | Valor |
 |---|---|
-| Archivos XAML | 29 |
-| Colores hexadecimales hardcodeados | 493 |
-| Atributos `FontFamily` | 282 |
-| `SemanticProperties` | 2 |
+| Archivos XAML | 41 (20 páginas + `TaskCalendarDayCell.xaml` + 11 componentes + `App.xaml`, `AppShell.xaml`, 6 diccionarios + `Platforms/Windows/App.xaml`) |
+| Colores hexadecimales | 47, **todos en `Resources/Styles/Colors.xaml`** (0 en el resto de XAML) |
+| Atributos `FontFamily` | 90 en XAML (+ `FontFamily` en setters de `Typography.xaml`/`Controls.xaml`) |
+| `SemanticProperties` | 76 |
 | `AutomationProperties` | 0 |
-| Familias tipográficas distintas | 10 |
+| `RelativeSource` | 0 |
+| `DynamicResource` | 0 |
+| `StaticResource` | 1159 |
+| `x:DataType` | 63 |
 
-Familias detectadas: `InterRegular`, `InterSemiBold`, `LatoBold`, `ManropeRegular`,
-`ManropeSemiBold`, `MontserratRegular`, `MontserratSemiBold`, `OpenSansRegular`,
-`SegoeSemibold`, `FluentUI` y el typo `Monts erratSemiBold`.
+**Familias usadas en XAML:** `FluentUI`, `InterRegular`, `ManropeRegular`,
+`MontserratSemiBold` (y `MontserratRegular`, `InterSemiBold` en setters de `Typography.xaml`).
 
-### 13.2 Objetivo
+**Fuentes registradas en `MauiProgram.ConfigureFonts`:** `MontserratRegular` (Montserrat-Regular.ttf),
+`MontserratSemiBold` (Montserrat-SemiBold.ttf), `InterRegular` (Inter_18pt-Regular.ttf),
+`ManropeRegular` (Manrope-Regular.ttf), `FluentUI` (FluentSystemIcons-Regular.ttf),
+`OpenSansRegular`, `OpenSansSemibold`.
+**Deuda:** `BodyLargeStyle` referencia `InterSemiBold`, que **no está registrado** en
+`ConfigureFonts`; no existen archivos de fuente SemiBold de Inter/Manrope en `Resources/Fonts/`.
 
-| Ámbito | Objetivo |
+### 13.2 Tokens de color (`Colors.xaml`)
+
+Cada token tiene par `*Light`/`*Dark`; los consumidores los unen con `AppThemeBinding`
+(el `Color` de MAUI no admite `AppThemeBinding` como contenido).
+
+| Token | Light | Dark |
+|---|---|---|
+| `Primary` | `#4075FF` | `#6590FF` |
+| `OnPrimary` (único) | `#FFFFFF` | `#FFFFFF` |
+| `PrimaryContainer` | `#F0F2FA` | `#1E232E` |
+| `OnPrimaryContainer` | `#1F2845` | `#D9E2FF` |
+| `Surface` | `#F1F3F8` | `#222631` |
+| `SurfaceContainer` | `#FFFFFF` | `#171B24` |
+| `SurfaceContainerHigh` | `#FFFFFF` | `#1F2430` |
+| `TabBar` | `#FFFFFF` | `#131821` |
+| `Outline` | `#DBE0ED` | `#333949` |
+| `TextPrimary` | `#12141B` | `#FEFFFF` |
+| `TextSecondary` | `#6F7A8F` | `#AAB0C0` |
+| `TextTertiary` | `#9CA3AF` | `#6B7280` |
+| `TextDisabled` | `#B0B7CA` | `#8F94A7` |
+| `Success` | `#46C771` | `#5BD78B` |
+| `SuccessContainer` | `#E4F8EC` | `#1E3328` |
+| `Warning` | `#F59E0B` | `#FBBF24` |
+| `WarningContainer` | `#FAEDD7` | `#352B14` |
+| `OnWarningContainer` | `#8A5A06` | `#FBBF24` |
+| `Error` | `#E5484D` | `#FF6B6E` |
+| `ErrorContainer` | `#FDE8E9` | `#3A1F22` |
+| `Info` | `#4075FF` | `#6590FF` |
+| `PrimaryDeep` | `#2F5FE0` | `#3D5BC7` |
+| `Scrim` | `#14000000` | `#40000000` |
+| `ModalScrim` | `#52000000` | `#99000000` |
+
+También existen los brushes `PrimaryGradientLight` / `PrimaryGradientDark` derivados de `Primary`
+y `PrimaryDeep`.
+
+### 13.3 Tipografía (`Typography.xaml`)
+
+Estilos con clave (no implícitos) usados por `Style="{StaticResource ...}"`:
+
+| Estilo | Tamaño | Fuente | Uso previsto |
+|---|---|---|---|
+| `DisplayLargeStyle` | 26 | `MontserratSemiBold` | Números grandes, hero |
+| `HeadlineLargeStyle` | 24 | `MontserratSemiBold` | Título de pantalla |
+| `TitleLargeStyle` | 21 | `MontserratSemiBold` | Título de sección |
+| `TitleMediumStyle` | 18 | `MontserratRegular` | Título de card/grupo |
+| `BodyLargeStyle` | 15 | `InterSemiBold` (**sin registrar**) | Texto destacado |
+| `BodyMediumStyle` | 14 | `InterRegular` | Cuerpo estándar |
+| `BodySmallStyle` | 13 | `InterRegular` | Texto secundario |
+| `LabelLargeStyle` | 14 | `InterRegular` | Botones/labels |
+| `LabelMediumStyle` | 12 | `ManropeRegular` | Chips, badges, tabs |
+| `LabelSmallStyle` | 11 | `ManropeRegular` | Timestamps, metadatos, pie del flyout |
+
+Reglas: no usar `FontAttributes="Bold"` sobre fuentes SemiBold; botones ≥ 14; metadatos ≥ 11;
+no fijar `FontSize` con `OnIdiom` para compactar; tolerar escalado del sistema (wrapping).
+
+### 13.4 Espaciado, formas y estilos (`Spacing.xaml`, `Shapes.xaml`, `Controls.xaml`, `Styles.xaml`)
+
+**Espaciado:**
+
+| Clave | Valor |
 |---|---|
-| Tipografía | Máximo 2 familias: **Manrope** (títulos) + **Inter** (cuerpo) |
-| Color | Tokens semánticos, no hexadecimales por página |
-| Espaciado | Escala 4/8/12/16/24/32 |
-| Radios | 8/12/18 |
-| Iconografía | Fluent UI consistente |
-| Temas | Claro/oscuro con contraste verificado |
+| `SpacingXS` | 4 |
+| `SpacingS` | 8 |
+| `SpacingM` | 12 |
+| `SpacingL` | 16 |
+| `SpacingXL` | 20 |
+| `SpacingXXL` | 24 |
+| `SpacingScreen` | 20 |
+| `SpacingScreenBottom` | 32 |
+| `FabListClearance` | 72 |
+| `ScreenMargin` | Thickness `0,0,0,0` |
+| `CardMargin` | Thickness `0,0,0,12` |
+| `CardPadding` | Thickness `16` |
 
-### 13.3 Tokens propuestos
+**Radios (`Shapes.xaml`):** `RadiusS` 8, `RadiusM` 14, `RadiusL` 18, `RadiusXL` 24,
+`RadiusFull` 999.
 
-```xml
-<!-- Colors.xaml -->
-<Color x:Key="ColorPrimary">#3F75FF</Color>
-<Color x:Key="ColorOnPrimary">#FFFFFF</Color>
-<Color x:Key="ColorSurface">#F4F6F9</Color>
-<Color x:Key="ColorOnSurface">#12141B</Color>
-<Color x:Key="ColorSurfaceDark">#0D131C</Color>
-<Color x:Key="ColorOnSurfaceDark">#F9FAFB</Color>
-<Color x:Key="ColorMuted">#6F7A8F</Color>
-<Color x:Key="ColorDanger">#DC2626</Color>
-<Color x:Key="ColorWarning">#D97706</Color>
-<Color x:Key="ColorSuccess">#16A34A</Color>
-```
+**Estilos de `Controls.xaml`:** `PSButtonPrimaryStyle`, `PSButtonSecondaryStyle`,
+`PSButtonDestructiveStyle`, `PSButtonTextStyle`; `PSCardStyle`, `PSCardHeroStyle`;
+`PSChipStyle`; `PSIconButtonStyle` (48×48); `PSFabStyle` (56, radio 28, sombra con
+`ModalScrimLight`, opacidad 0.35, offset `0,4`, radio 10); `PSBadgePrimaryStyle`,
+`PSBadgeSuccessStyle`, `PSBadgeWarningStyle`, `PSBadgeErrorStyle`; `PSInputStyle`,
+`PSInputFrameStyle` (radio 8).
 
-```xml
-<!-- AppStyles.xaml -->
-<Style x:Key="TextDisplay" TargetType="Label">
-    <Setter Property="FontFamily" Value="ManropeSemiBold" />
-    <Setter Property="FontSize" Value="32" />
-</Style>
-<Style x:Key="TextTitle" TargetType="Label">
-    <Setter Property="FontFamily" Value="ManropeSemiBold" />
-    <Setter Property="FontSize" Value="23" />
-</Style>
-<Style x:Key="TextBody" TargetType="Label">
-    <Setter Property="FontFamily" Value="InterRegular" />
-    <Setter Property="FontSize" Value="15" />
-</Style>
-<Style x:Key="TextCaption" TargetType="Label">
-    <Setter Property="FontFamily" Value="InterRegular" />
-    <Setter Property="FontSize" Value="12" />
-</Style>
-```
+**Estilos implícitos y recursos (`Styles.xaml`, `App.xaml`):** `App.xaml` fusiona `Colors`,
+`Typography`, `Spacing`, `Shapes`, `Controls`, `Styles` y registra `InvertedBoolConverter`.
+`Styles.xaml` define el look por defecto de `Page`, `Shell`, `Label`, etc. con
+`AppThemeBinding` y tokens.
 
-### 13.4 Reglas de estilo
+### 13.5 Componentes `PS*` implementados (11)
 
-1. Ningún color hexadecimal en una página; solo tokens.
-2. Ningún `FontFamily` directo en una página; solo estilos por rol.
-3. Un estilo por rol semántico, no por página.
-4. Eliminar fuentes no usadas de `Resources/Fonts`.
-5. Verificar contraste ≥ 4.5:1 para texto normal y ≥ 3:1 para texto grande.
-6. Usar `AppThemeBinding` para todo color de superficie y texto.
+| Grupo | Componentes |
+|---|---|
+| `Buttons/` | `PSFab` |
+| `Cards/` | `PSGradientCard`, `PSProgressCard`, `PSStatCard` |
+| `Common/` | `PSBadge`, `PSChip`, `PSEmptyState`, `PSErrorState` |
+| `Indicators/` | `PSLoadingState` |
+| `Inputs/` | `PSInput` |
+| `Sheets/` | `PSAddSheet` |
 
-### 13.5 Deuda visual prioritaria
+No existen carpetas `Components/Navigation/` ni los componentes planificados del catálogo
+aspiracional; el catálogo implementado frente al planificado vive en la skill `procra-uiux`
+(`references/components.md`).
+
+### 13.6 Android: Material 3 en controles de entrada
+
+`MauiProgram.ConfigureAndroidMaterialInputs` (bajo `#if ANDROID`) enlaza `EntryHandler2`,
+`EditorHandler2`, `PickerHandler2`, `DatePickerHandler2` y `TimePickerHandler2` al
+`TextInputLayout` de Material 3 con los recursos `ps_primary`, `ps_outline` y
+`ps_on_surface_variant`. El csproj activa `<UseMaterial3>true</UseMaterial3>` para Android.
+
+### 13.7 Theming y deuda visual
+
+- **Tema actual:** `AppThemeBinding` sobre los pares Light/Dark; sigue el tema del sistema.
+  **No hay selector manual** de tema: `SettingsPage` solo enlaza al centro de notificaciones y
+  la apariencia figura como "Próximamente". `DynamicResource` tiene 0 usos.
+- **Reglas:** cero colores literales fuera de `Colors.xaml`; reutilizar estilos de
+  `Controls.xaml`/`Typography.xaml`; todo texto y superficie con `AppThemeBinding` o
+  `StaticResource` del par semántico.
+- **Deuda visual prioritaria:**
 
 | Hallazgo | Acción |
 |---|---|
-| `Monts erratSemiBold` | Corregir o eliminar |
-| `InterSemiBold` no registrado en `MauiProgram` | Registrar o sustituir |
-| 10 familias | Reducir a 2 |
-| 493 hexadecimales | Migrar a tokens |
-| 282 `FontFamily` | Migrar a estilos |
-| 2 `SemanticProperties` | Añadir descripciones |
+| `InterSemiBold` sin registrar (usado por `BodyLargeStyle`) | Registrar la fuente o cambiar el estilo a `InterRegular` + peso |
+| 90 atributos `FontFamily` en XAML | Migrar a estilos tipográficos por rol |
+| Valores literales de tamaño/padding/radios en algunos estilos y páginas | Sustituir por tokens cuando exista equivalente |
+| `SettingsPage` sin selector de tema ni secciones de datos/privacidad | Completar Ajustes |
+| 0 `AutomationProperties` y 76 `SemanticProperties` | Completar accesibilidad (§14) |
+| Sin feedback tipo snackbar | Definir patrón de feedback no bloqueante (ver §15) |
 
 ---
 
@@ -1151,11 +1476,12 @@ Familias detectadas: `InterRegular`, `InterSemiBold`, `LatoBold`, `ManropeRegula
 
 ### 14.1 Estado
 
-- 0 `AutomationProperties` en 29 archivos XAML.
-- 2 `SemanticProperties`.
-- Gráficos SkiaSharp sin alternativa textual.
-- Sin verificación de contraste documentada.
-- Sin soporte explícito de escalado de fuente.
+- 76 `SemanticProperties` en 41 archivos XAML.
+- 0 `AutomationProperties`.
+- 0 `RelativeSource` (bindings seguros con `x:Reference`).
+- Sin auditoría de contraste documentada ni verificación con lector de pantalla.
+- Sin soporte documentado de escalado de fuente a 200 %.
+- La iconografía es `FluentUI` (fuente), no imágenes; no hay gráficos de terceros.
 
 ### 14.2 Requisitos
 
@@ -1163,9 +1489,10 @@ Familias detectadas: `InterRegular`, `InterSemiBold`, `LatoBold`, `ManropeRegula
 |---|---|
 | Etiquetas semánticas | `SemanticProperties.Description` en botones e iconos |
 | Roles | `SemanticProperties.Hint` en acciones |
-| Estado | Anunciar cambios con `SemanticScreenReader` |
+| Encabezados | `SemanticProperties.HeadingLevel` en títulos (p. ej. flyout) |
+| Estado | Anunciar cambios con `SemanticScreenReader` cuando aplique |
 | Contraste | Verificar claro/oscuro |
-| Tamaño táctil | ≥ 48 dp |
+| Tamaño táctil | ≥ 48×48 dp (los estilos `PSIconButtonStyle`/`PSFabStyle` lo respetan) |
 | Escalado | No fijar `FontSize` en píxeles absolutos sin probar |
 | Teclado | Orden de tabulación en Windows |
 | Gráficos | Texto alternativo o resumen numérico |
@@ -1173,22 +1500,22 @@ Familias detectadas: `InterRegular`, `InterSemiBold`, `LatoBold`, `ManropeRegula
 ### 14.3 Patrón de etiqueta semántica
 
 ```xml
-<ImageButton Source="icon_add.png"
-             AutomationId="AddTaskButton"
-             SemanticProperties.Description="Crear tarea"
-             SemanticProperties.Hint="Abre el formulario de nueva tarea"
-             Clicked="OnAddTaskClicked" />
+<Button Text="+"
+        AutomationId="AddTaskButton"
+        SemanticProperties.Description="Crear tarea"
+        SemanticProperties.Hint="Abre el formulario de nueva tarea"
+        Command="{Binding CreateTaskCommand}" />
 ```
 
 ### 14.4 Checklist de accesibilidad por pantalla
 
-- [ ] Todos los botones tienen descripción.
+- [ ] Todos los botones e iconos tienen descripción.
 - [ ] Los iconos decorativos están ocultos al lector (`IsInAccessibleTree="False"`).
 - [ ] Los estados vacíos se anuncian.
 - [ ] Los errores se anuncian y son accionables.
-- [ ] El contraste cumple.
-- [ ] Los gráficos tienen resumen textual.
-- [ ] La pantalla funciona con fuente al 200%.
+- [ ] El contraste cumple en Light y Dark.
+- [ ] La pantalla funciona con fuente al 200 %.
+- [ ] `AutomationId` estable en controles usados por pruebas/automatización.
 
 ---
 
@@ -1198,44 +1525,54 @@ Familias detectadas: `InterRegular`, `InterSemiBold`, `LatoBold`, `ManropeRegula
 
 Toda pantalla con datos debe cubrir:
 
-| Estado | Comportamiento | Componente |
+| Estado | Comportamiento | Componente disponible |
 |---|---|---|
-| **Cargando** | Skeleton o spinner | `ActivityIndicator` / shimmer |
-| **Vacío** | Mensaje + acción primaria | `EmptyView` |
-| **Error** | Mensaje + reintentar | `Border` de error + botón |
-| **Offline** | Aviso persistente | Banner superior |
-| **Parcial** | Datos con aviso de desactualización | Banner |
-| **Éxito** | Snackbar breve | `CustomSnackbar` |
+| **Cargando** | Skeleton o spinner | `PSLoadingState` (si la pantalla lo usa) |
+| **Vacío** | Mensaje + acción primaria | `PSEmptyState` en `EmptyView` o en la vista |
+| **Error** | Mensaje + reintentar | `PSErrorState` con comando de reintento |
+| **Éxito** | Confirmación breve no bloqueante | **Sin componente implementado** (no hay snackbar/toast) |
+| **Hoja de acciones** | Selección rápida de tipo de tarea | `PSAddSheet` (bottom sheet) |
 
-### 15.2 Patrón `BasePage`
+### 15.2 Implementación real
 
-`src/ProcraStop/Shared/UI/Layouts/BasePage.cs` centraliza el snackbar y el ciclo de vida.
-Las páginas deben heredar de `BasePage` cuando necesiten retroalimentación uniforme.
+- **No existe** una clase base de página, ni un componente o servicio de snackbar/toast.
+- **No hay** `DisplayAlert`/`Snackbar`/`Toast` en `src/ProcraStop.Maui11` (búsqueda sin
+  coincidencias): las pantallas no muestran confirmaciones efímeras.
+- `PSAddSheet` es la hoja inferior para elegir el tipo de tarea antes de abrir `task-editor`.
+- `PSEmptyState`, `PSErrorState`, `PSLoadingState` existen como componentes y se usan en
+  varias pantallas; no está garantizado que todas las pantallas con datos cubran los cuatro
+  estados (deuda §18).
+- Los errores técnicos se registran con `Trace.WriteLine` (`[PS-UI]`, `[PS-NAV]`).
 
-### 15.3 Reglas de retroalimentación
+### 15.3 Reglas de retroalimentación (objetivo)
 
-1. Un snackbar por acción; no encadenar.
+1. Una confirmación por acción; no encadenar mensajes.
 2. Los errores deben decir **qué pasó** y **qué hacer**.
-3. No usar `Console.WriteLine` para feedback de usuario.
+3. No usar `Console.WriteLine` para feedback de usuario ni en producción.
 4. El estado vacío debe ofrecer la acción que lo resuelve.
 5. El estado de carga no debe bloquear la navegación.
+6. Las acciones destructivas usan confirmación explícita.
 
 ### 15.4 Deuda actual
 
-- `EmptyView` presente en varias listas, no en todas.
-- Sin estados de error consistentes.
+- Sin patrón de feedback no bloqueante (snackbar/Toast) implementado; las acciones exitosas
+  solo se reflejan por cambio de estado en la lista.
+- Cobertura desigual de estados de carga/error/vacío entre pantallas.
 - Sin indicador de offline.
-- Sin skeletons; algunas pantallas muestran vacío mientras cargan.
-- `Console.WriteLine` abundante en lugar de `ILogger`.
+- `SettingsPage` es parcial y `Onboarding` no existe.
 
 ---
 
 ## 16. Onboarding y primera sesión
 
-### 16.1 Objetivo
+### 16.1 Objetivo (propuesto)
 
 Que el estudiante entienda qué es ProcraStop, qué no es, qué permisos necesita y cuál es su
 primer paso concreto en menos de 3 minutos.
+
+**Estado actual: no implementado.** No hay pantallas de onboarding ni de consentimiento en
+`src/ProcraStop.Maui11/Views`; la primera pantalla es el Dashboard. El flujo siguiente es la
+especificación para cuando se construya, no una descripción del estado actual.
 
 ### 16.2 Flujo propuesto
 
@@ -1278,7 +1615,8 @@ primer paso concreto en menos de 3 minutos.
 
 ## 17. Matriz de cobertura EPA
 
-Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente.
+Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente. La cobertura se refiere a **señales
+conductuales registradas/métricas**, no a la medición de la VD.
 
 ### 17.1 D1 — Postergación de actividades
 
@@ -1293,24 +1631,24 @@ Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente.
 | Indicador | Módulo | Estado | Dato / métrica | Qué falta |
 |---|---|---|---|---|
 | Preparación de exámenes | Exámenes + Estudio | ✅ | `StudyTechniqueSession.TaskId`, temas `Estudiar: X`, cobertura, anticipación, simulacros | Repaso espaciado; cobertura por subtema |
-| Búsqueda de ayuda | Ayuda académica | ✅ | `CreatedAtUtc`, `RequestedAtUtc`, `ResolvedAtUtc`; tiempo hasta pedir/resolver; estancadas ≥ 2 días | Notificación de seguimiento; vínculo con recomendación |
-| Asistencia a clases | Horario | 🔴 | `ClassSchedule.ReminderMinutesBefore` no se usa | Registro presente/ausente/tarde/justificado |
-| Tareas oportunas | Tareas + Analítica | 🟡 | `Completed`, `Overdue`, tasa de finalización | Métrica on-time explícita y tendencia |
+| Búsqueda de ayuda | Ayuda académica | ✅ | Ciclo de vida (`CreatedAtUtc`, `RequestedAtUtc`, `ResolvedAtUtc`), resultados, recordatorios; tiempo hasta pedir/resolver; estancadas ≥ 2 días | Vínculo explícito con la recomendación que originó la ayuda |
+| Asistencia a clases | Horario | 🔴 | `ClassSchedule` tiene `ReminderMinutesBefore`, pero no se usa para asistencia | Registro presente/ausente/tarde/justificado |
+| Tareas oportunas | Tareas + Analítica | 🟡 | `CompletedAtUtc`, `IsOverdue`, tasa de finalización | Métrica on-time explícita y tendencia |
 | Hábitos de estudio | Hábitos | ✅ | `HabitLog`, consistencia, racha, ranking | Plantillas y vínculo con metas |
-| Dedicación al estudio | Pomodoro + Sesiones | 🟡 | `StudyTechniqueSession` | Pomodoro persistente; metas semanales |
-| Motivación | — | 🔴 | — | Metas, insignias, rachas canjeables |
+| Dedicación al estudio | Pomodoro + Sesiones | ✅/🟡 | Pomodoro persistente (`PomodoroCycles`, sesiones); historial de sesiones | Metas semanales |
+| Motivación | Motivación + Dashboard | ✅ | `ProgressEvent` (puntos idempotentes), `Reward`, `RewardRedemption`, resumen en Dashboard | Exportación/integración con investigación |
 | Entrega anticipada | Tareas + Revisión | 🟡 | `CompletedAtUtc < DueDate` | `SubmittedAtUtc` y clasificación |
-| Revisión de tareas | Revisión | 🟡 | Solo `Deliverable` exige revisión | Checklist y repaso espaciado |
+| Revisión de tareas | Revisión | 🟡 | Solo `Deliverable` exige `MarkReviewed()`/`ReviewedAtUtc`; `PlannedReviewDate` | Checklist y repaso espaciado |
 
 ### 17.3 Prioridad de módulos faltantes
 
-1. Asistencia a clases (dato ya modelado).
-2. Motivación y recompensas.
-3. Regla de evitación por curso.
-4. Flujo de lectura ampliado.
-5. Revisión/repaso espaciado.
-6. Pomodoro persistente + metas.
-7. Cobertura por subtema más fina.
+1. Asistencia a clases (dato ya modelado en `ClassSchedule`).
+2. Revisión/repaso espaciado y entrega anticipada (`SubmittedAtUtc`, clasificación).
+3. Cobertura de lectura ampliada (páginas/minutos/comprensión).
+4. Cobertura por subtema más fina en exámenes.
+5. Metas semanales de dedicación al estudio.
+6. Regla de evitación por curso en el motor.
+7. Integración de motivación con investigación/exportación.
 
 ### 17.4 Fórmulas de referencia
 
@@ -1334,104 +1672,63 @@ Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente.
 
 | Hallazgo | Evidencia | Riesgo | Acción |
 |---|---|---|---|
-| Sin consentimiento ni participante | — | Estudio no defendible | Implementar `ResearchParticipant` |
-| Sin exportación | — | Datos atrapados en SQLite | CSV/JSON + diccionario |
-| Sin eventos de uso | — | No se mide adherencia | `AppEvent` + `recommendation_shown/followed` |
-| `EnsureCreated()` | `PersistenceDependencyInjection.cs` | Pérdida de datos | Migraciones EF |
-| `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 (transitivo de `bundle_green` 2.1.10) vulnerable | `NU1903` | Seguridad | Actualizar |
+| Sin consentimiento ni participante | No existen entidades ni pantallas | Estudio no defendible | Implementar consentimiento versionado + `ResearchParticipant` |
+| Sin exportación | No hay servicios de exportación | Datos atrapados en SQLite | CSV/JSON + diccionario de datos |
+| Sin eventos de uso | No existe `AppEvent` | No se mide adherencia ni evaluación del motor | `AppEvent` + `recommendation_shown` / `followed` |
+| `SQLitePCLRaw.lib.e_sqlite3` 2.1.10 vulnerable (`GHSA-2m69-gcr7-jv3q`, transitivo de `bundle_green` 2.1.10) | `NU1903` en Infrastructure/MAUI | Seguridad de dependencias | Actualizar `SQLitePCLRaw`/`bundle_green` a versión corregida |
 
 ### 18.2 Alta
 
 | Hallazgo | Evidencia | Acción |
 |---|---|---|
-| `TasksFacade` con `NotImplementedException` | `Application/Tasks/Facade/TasksFacade.cs` | Implementar o eliminar |
-| `ProgressToWidthConverter.ConvertBack` lanza | `Modules/Dashboard/Presentation/Converters` | Implementar o eliminar |
-| `GetFocusTasksHandler` comentado | `Application/Tasks/Queries/GetFocusTasks` | Eliminar o implementar |
-| `UnitTest1` vacío | `tests/.../UnitTest1.cs` | Eliminar |
-| Dos implementaciones de recordatorios | Infrastructure + Android | Documentar estrategia |
-| `Console.WriteLine` en producción | 20+ apariciones | `ILogger<T>` |
-| Sin validación de comandos | Handlers | `FluentValidation` o `Result<T>` |
-| Sin Unit of Work | Repositorios | Transacciones explícitas |
-| Recordatorio fuera de transacción | `CreateTaskCommandHandler` | Outbox o reintento |
-| Motor ignora `Priority` | `DecisionEngine` | Usar como desempate |
-| Memoria del motor en RAM | `InMemoryDecisionMemoryStore` | Persistir o documentar |
-| `GetRecentAsync(int days)` engañoso | `StudyDashboardService` | Renombrar |
-| `CalculateHelpNeedScore(3,3,...)` | `StudyDashboardService` | Usar check-in real |
-| `Guid.GetHashCode()` en notificaciones | `TaskReminderService` | Hash determinista |
-| `Task.Delay(500)` y emojis | `TaskReminderService` | Eliminar |
+| Cooldown del motor no operativo | `DecisionEngine.UpdateMemory` no escribe `RuleCooldowns`; `IsInCooldown` comprueba 30 min | Registrar la regla ejecutada en memoria o eliminar el cooldown declarado |
+| `Priority` de regla sin uso | El motor agrupa por `Category` y `Score` | Usar como desempate o eliminar la propiedad |
+| Memoria del motor en RAM | `InMemoryDecisionMemoryStore` | Persistir o documentar explícitamente su carácter efímero |
+| Sin pruebas del motor, reglas ni ViewModels | `tests/ProcraStop.UnitTests` no los cubre | Añadir pruebas de `DecisionEngine` (agrupación, default, insights, memoria) y reglas |
+| Cobertura EPA incompleta | Asistencia 🔴; entrega anticipada/revisión/lectura 🟡 | Implementar flujos de §17.3 |
+| Accesibilidad incompleta | 0 `AutomationProperties`; 76 `SemanticProperties` | Completar descripciones y auditoría |
+| `NU1510` en Core y Application | Referencias explícitas a `Microsoft.Extensions.DependencyInjection.Abstractions` 11.0.0 | Quitar la referencia explícita (el paquete ya está disponible) |
+| `Console.WriteLine` de depuración en producción | `TaskRepository` (≈13 llamadas) | Eliminar o sustituir por `ILogger<T>` |
+| Sin validación de comandos | Handlers + validaciones de dominio | Añadir `FluentValidation` o patrón `Result<T>` |
+| Sin Unit of Work / transacciones | Repositorios y sincronización de recordatorios | Transacciones explícitas u outbox |
+| Sin CI ni `.editorconfig` | — | Workflow build/test + reglas de estilo |
+| Rutas duplicadas por tipo de página | `AcademicPage`, `StudyToolsPage`, `DesignSystemPage` como `ShellContent` y ruta global | Consolidar en una sola vía |
+| `SettingsPage` parcial | Solo enlaza al centro de notificaciones; "Próximamente" | Tema manual, notificaciones, datos, acerca de |
+| `InterSemiBold` sin registrar | `Typography.xaml` (`BodyLargeStyle`) vs `ConfigureFonts` | Registrar fuente o usar `InterRegular` |
 
 ### 18.3 Media
 
 | Hallazgo | Acción |
 |---|---|
 | `ProcraStop.Shared` vacío | Eliminar o poblar |
-| Sin `.editorconfig` | Añadir |
-| Sin `Directory.Build.props` | Centralizar versiones |
-| Sin CI | Añadir workflow |
-| Sin pruebas del motor | Añadir |
-| Sin pruebas de ViewModels críticos | Añadir |
-| Sin ADRs | Crear `docs/adr/` |
-| `artifacts/tmp-sdkpin` | Eliminar |
-| `ProcraStop.csproj` con `Folder Include` vacío | Limpiar |
+| `UnitTest1.cs` vacío | Eliminar |
+| 90 atributos `FontFamily` en XAML | Migrar a estilos por rol |
+| Tokens de color usados solo con `StaticResource`/`AppThemeBinding` (`DynamicResource` = 0) | Mantener el patrón o migrar cuando exista tema manual |
+| Sin patrón de feedback no bloqueante (snackbar/toast) | Definir e implementar (p. ej. override de `DisplayAlert` no; snackbar en XAML raíz) |
+| Sin onboarding ni consentimiento | Implementar cuando exista investigación |
+| Sin ADRs en carpeta dedicada | Las ADR resumidas viven en §23.4 |
+| Sin pruebas de actualización de bases anteriores más allá de `DatabaseInitializationTests` | Ampliar casos de bootstrap |
+| Deep links solo por notificación (sin `intent-filter` de esquema) | Añadir App Links si se requiere abrir enlaces externos |
 
 ### 18.4 Orden recomendado
 
 ```text
 1. Instrumento + participante + eventos + exportación
-2. Migraciones EF + actualización de SQLitePCLRaw
-3. Cobertura EPA faltante (asistencia, motivación, lectura, revisión)
-4. Limpieza de código muerto + ILogger + validación
-5. Navegación + onboarding + sistema de diseño + accesibilidad
-6. Pruebas del motor y CI
-7. Documentación y usabilidad
+2. Actualización de SQLitePCLRaw + advertencias NU1510
+3. Cobertura EPA faltante (asistencia, revisión/repaso, entrega anticipada, lectura)
+4. Motor: pruebas, cooldown operativo, prioridad, memoria documentada
+5. Limpieza: ILogger en TaskRepository, Shared, UnitTest1, validación/transacciones
+6. UI/UX: accesibilidad, feedback, tema manual, consolidar rutas/flyout, onboarding
+7. CI, documentación y usabilidad
 ```
 
----
+## 19. Estado y decisiones de plataforma .NET 11
 
-## 19. Migración a .NET 11
+### 19.1 Toolchain y frameworks objetivo
 
-### 19.1 Contexto
-
-- .NET 10 es LTS; .NET 11 ya está disponible con mejoras para MAUI.
-- El proyecto es de prueba/desarrollo, por lo que migrar es intencional y asumible.
-- .NET 10 LTS queda como *fallback* si aparece un bloqueo.
-
-### 19.2 Cambios relevantes de .NET 11 para MAUI
-
-| Cambio | Impacto en ProcraStop |
-|---|---|
-| CoreCLR por defecto en MAUI | Mejor rendimiento; Mono sigue disponible |
-| NativeAOT opt-in (Android experimental) | Evaluar solo si se necesita arranque rápido |
-| MAUI como workload + paquetes NuGet | Permite fijar versiones por proyecto |
-| Material 3 en handlers Android | Revisar `Entry`, `DatePicker`, `Slider`, `ImageButton` |
-| `LongPressGestureRecognizer` | Útil para acciones rápidas en listas |
-| Shell route templates | Simplifica rutas parametrizadas |
-| XAML Incremental Hot Reload | Mejora el ciclo de desarrollo |
-| `CollectionView2` en Windows | Evaluar para listas grandes |
-| Shell basado en handlers en Android | Revisar navegación y deep links |
-| `Microsoft.Maui.Controls.Compatibility` eliminado | Verificar que no se use |
-| HybridWebView AOT-safe | No aplica hoy |
-| Passkeys | No aplica hoy |
-| `Window.StatusBarTheme` | Mejora el control de barra de estado |
-| `dotnet watch` con selección de dispositivo | Mejora el flujo de desarrollo |
-
-### 19.3 Plan de migración
-
-**Paso 0 — Preparación**
-
-- [ ] Confirmar que los cambios actuales están commiteados o respaldados.
-- [ ] Documentar la versión de SDK y workloads actuales.
-- [ ] Ejecutar `dotnet test` y guardar la línea base (47/47).
-- [ ] Ejecutar build Android y guardar advertencias.
-
-**Paso 1 — Toolchain**
-
-- [ ] Instalar SDK .NET 11 y workloads MAUI completos.
-- [ ] Ejecutar `dotnet workload restore` / `repair`.
-- [ ] Verificar `dotnet workload list` sin workloads faltantes.
-- [ ] Actualizar o eliminar `global.json` según la estrategia.
-
-**Paso 2 — Target frameworks**
+- **SDK**: `global.json` fija `11.0.100` con `rollForward: latestFeature`.
+- **Lenguaje**: C# 14, `Nullable` e `ImplicitUsings` habilitados en todos los proyectos.
+- **Targets de `ProcraStop.Maui11`**:
 
 ```xml
 <TargetFrameworks>net11.0-android</TargetFrameworks>
@@ -1439,57 +1736,62 @@ Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente.
 <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
 ```
 
-**Paso 3 — Paquetes**
+- **Targets de librerías y pruebas**: `net11.0`.
+- **Plataforma principal**: Android (`SupportedOSPlatformVersion` 24.0), con build de Windows
+  como segundo target de verificación rápida. iOS/Mac Catalyst requieren macOS.
+- **Configuración Android relevante**: `UseMaterial3=true` y `EmbedAssembliesIntoApk=true`
+  para el target Android; `ApplicationId` `com.companyname.procrastop.maui11`.
 
-- [ ] Actualizar `Microsoft.Maui.Controls` a la versión 11.
-- [ ] Revisar `CommunityToolkit.Maui`, `Syncfusion.Maui.Toolkit`, `SkiaSharp`, `Plugin.LocalNotification`.
-- [ ] Actualizar `SQLitePCLRaw` por la vulnerabilidad.
-- [ ] Ejecutar `dotnet list package --vulnerable`.
+### 19.2 Paquetes reales
 
-**Paso 4 — Código**
+| Proyecto | Paquete | Versión | Notas |
+|---|---|---|---|
+| `ProcraStop.Maui11` | `Microsoft.Maui.Controls` | `$(MauiVersion)` | Versión fijada por el workload de MAUI 11 |
+| `ProcraStop.Maui11` | `Microsoft.Extensions.Logging.Debug` | `11.0.0` | Logging de depuración |
+| `ProcraStop.Maui11` | `CommunityToolkit.Mvvm` | `8.4.2` | `[ObservableProperty]`, `[RelayCommand]` |
+| `ProcraStop.Maui11` (solo Android) | `Xamarin.AndroidX.Work.Runtime` | `2.11.0` | `WorkManager` para reconciliación de avisos |
+| `ProcraStop.Infrastructure` | `Microsoft.Data.Sqlite.Core` | `11.0.0` | Proveedor SQLite |
+| `ProcraStop.Infrastructure` | `Microsoft.EntityFrameworkCore.Sqlite` | `11.0.0` | EF Core SQLite |
+| `ProcraStop.Infrastructure` | `Microsoft.EntityFrameworkCore.Design` | `11.0.0` | `PrivateAssets=all`; diseño/migraciones |
+| `ProcraStop.Infrastructure` | `Plugin.LocalNotification` | `14.1.1` | Notificaciones locales (implementación base) |
+| `ProcraStop.Infrastructure` | `SQLitePCLRaw.bundle_green` | `2.1.10` | Arrastra `SQLitePCLRaw.lib.e_sqlite3` 2.1.10 → **NU1903** |
+| `ProcraStop.Core` | `Microsoft.Extensions.DependencyInjection.Abstractions` | `11.0.0` | **NU1510**: ya está disponible en el framework; quitar referencia explícita |
+| `ProcraStop.Application` | `Microsoft.Extensions.DependencyInjection.Abstractions` | `11.0.0` | **NU1510**: ya está disponible en el framework; quitar referencia explícita |
 
-- [ ] Revisar APIs obsoletas.
-- [ ] Verificar `MauiXamlInflator=SourceGen` con XAML estricto.
-- [ ] Revisar `UseMaterial3` y controles Android.
-- [ ] Implementar `OnNewIntent` para deep links.
-- [ ] Verificar `Shell` y rutas.
+**No hay referencias** a paquetes de UI de terceros (toolkits, gráficos, controles comerciales)
+en la solución. La UI es MAUI + Design System propio. `Microsoft.Maui.Controls.Compatibility`
+no se usa.
 
-**Paso 5 — Validación**
+### 19.3 Decisiones de plataforma vigentes
 
-- [ ] `dotnet build` Android sin errores.
-- [ ] `dotnet test` 47/47.
-- [ ] Prueba manual de: crear tarea, recordatorio de vencimiento, aviso de inicio, curso, ayuda académica, examen, simulacro, dashboard.
-- [ ] Prueba de tema claro/oscuro.
-- [ ] Prueba de notificación con app cerrada.
+| Decisión | Estado |
+|---|---|
+| Única app MAUI del repositorio: `src/ProcraStop.Maui11` | Aceptada; la solución (`ProcraStopProject.slnx`) solo incluye `ProcraStop.Maui11` como proyecto de app |
+| Sin convivencia de dos apps MAUI ni ramas de framework | Aceptada; el proyecto avanza solo sobre .NET 11 / MAUI 11 |
+| EF Core 11 con migraciones versionadas | Aceptada; `MigrateAsync` al inicio + bootstrap único para bases anteriores |
+| `IDbContextFactory<AppDbContext>` | Aceptada; contextos cortos por operación |
+| Un solo motor de decisiones (`DecisionEngine`) | Aceptada; reglas en Core y en Application |
+| Navegación exclusiva por `ShellNavigation` | Aceptada; compuerta estática con lease |
+| Diagnóstico con `System.Diagnostics.Trace` | Aceptada; sin logger a archivo ni crash reporting |
+| Salida CLI aislada de Visual Studio | Aceptada; `Directory.Build.props` de `ProcraStop.Maui11` |
 
-### 19.4 Riesgos de migración
+### 19.4 Riesgos de toolchain y cómo verificarlos
 
 | Riesgo | Mitigación |
 |---|---|
-| Workloads incompletos | `dotnet workload restore/repair` con permisos de administrador |
-| Paquetes sin versión 11 | Aislar en un commit y probar por partes |
-| Cambios de Material 3 | Revisar capturas antes/después |
-| `global.json` pin | Documentar y actualizar a 11 o eliminar |
-| NativeAOT | No adoptar en la primera iteración |
+| Workloads MAUI incompletos (`android`, `ios`, `maccatalyst`, `maui-windows`, `maui-android`) | `dotnet workload list` y `dotnet workload restore` / `repair` |
+| Bloqueos de archivos entre Visual Studio y CLI | `Directory.Build.props` de Maui11 redirige CLI a `artifacts_cli/`; no pasar `-p:BaseIntermediateOutputPath` ni `-p:OutputPath` |
+| `global.json` con SDK distinto al instalado | `rollForward: latestFeature` sobre `11.0.100`; verificar con `dotnet --version` |
+| Cambios de Material 3 en controles Android | Revisar `ConfigureAndroidMaterialInputs` y capturas antes/después |
+| Advertencias NuGet (`NU1903`, `NU1510`) | Actualizar `SQLitePCLRaw` y quitar referencias redundantes de DI |
 
-### 19.5 Estado actual del toolchain
+**Validación mínima de plataforma:**
 
-- SDKs instalados: `10.0.302`, `10.0.401`, `11.0.100`.
-- `dotnet --version` resuelve `10.0.401` por `global.json`.
-- Workload set `10.0.404`; instalados `android`, `ios`, `maccatalyst`, `maui-windows`.
-- Falta `maui-android`.
-- Con SDK 11 aparece `NETSDK1147: wasm-tools-net10`.
-- Con SDK 10 falta `maui-android` y hay error de workload set.
-
-**Conclusión:** el bloqueo es de toolchain, no de código. Resolver workloads antes de cambiar TFMs.
-
-### 19.6 Estrategia de convivencia .NET 10 / .NET 11
-
-1. Mantener una rama `net10` estable.
-2. Crear una rama `net11` para la migración.
-3. No mezclar cambios de features con cambios de framework.
-4. Comparar resultados de pruebas y capturas.
-5. Si .NET 11 bloquea, volver a `net10` sin perder trabajo.
+```powershell
+dotnet build src/ProcraStop.Maui11/ProcraStop.Maui11.csproj -f net11.0-android -v:minimal
+dotnet build src/ProcraStop.Maui11/ProcraStop.Maui11.csproj -f net11.0-windows10.0.19041.0 -v:minimal
+dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj -v:minimal --nologo
+```
 
 ---
 
@@ -1499,32 +1801,37 @@ Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente.
 
 | Riesgo | Probabilidad | Impacto | Mitigación |
 |---|---|---|---|
-| Pérdida de datos por `EnsureCreated` | Alta | Alto | Migraciones + respaldo |
-| Workloads incompletos | Alta | Alto | Restaurar antes de migrar |
-| Regresiones sin CI | Alta | Medio | Workflow de build/test |
-| Motor no determinista | Media | Alto | Pruebas y prioridad |
-| Notificaciones no entregadas | Media | Medio | Pruebas por fabricante |
-| Deep link roto | Alta | Bajo | Implementar `OnNewIntent` |
-| Fuentes no registradas | Media | Bajo | Revisar `MauiProgram` |
+| Base anterior con esquema divergente al bootstrap | Media | Alto | Probar `DatabaseInitializationTests`; respaldar antes de actualizar; bootstrap solo una vez |
+| Dependencia `SQLitePCLRaw` vulnerable (NU1903) | Alta | Alto | Actualizar el paquete y verificar `dotnet list package --vulnerable` |
+| Regresiones sin CI | Alta | Medio | Workflow de build/test; ampliar pruebas del motor y ViewModels |
+| Cooldown del motor inefectivo y `Priority` sin uso | Alta | Medio | Completar `UpdateMemory`/selección o retirar la funcionalidad declarada |
+| Motor no determinista por memoria en RAM | Media | Medio | Probar con `TimeProvider`/memoria controlada; documentar reinicio |
+| Notificaciones no entregadas por fabricante | Media | Medio | Reconciliación cada 12 h + prueba en dispositivo real |
+| Deep link solo funciona desde notificaciones (sin `intent-filter` de esquema) | Media | Bajo | Añadir App Links si se necesita abrir enlaces externos |
+| Fuente `InterSemiBold` sin registrar | Alta | Bajo | Registrar o cambiar `BodyLargeStyle` |
+| Workloads incompletos | Media | Alto | `dotnet workload restore/repair` |
 
 ### 20.2 Riesgos metodológicos
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| Confundir métricas internas con EPA | Alto | Etiquetado explícito |
+| Confundir métricas internas con EPA | Alto | Etiquetado explícito en doc y UI |
 | Cambiar reglas a mitad del estudio | Alto | `RulesVersion` |
-| Sin eventos de recomendación | Alto | Registrar `shown/followed` |
+| Sin eventos de recomendación | Alto | Registrar `shown`/`followed` con `AppEvent` |
+| Sin consentimiento ni exportación | Alto | Cerrar el circuito de investigación antes del estudio |
 | Muestra insuficiente | Medio | Reportar como piloto |
-| Sesgo por onboarding deficiente | Medio | Onboarding + métricas |
+| Sesgo por onboarding deficiente | Medio | Implementar onboarding y métricas |
 
 ### 20.3 Riesgos de UX
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| Navegación confusa | Alto | Reorganizar a 5 destinos |
-| Accesibilidad ausente | Alto | Checklist por pantalla |
-| Inconsistencia visual | Medio | Tokens y estilos |
-| Estados vacíos pobres | Medio | Patrón canónico |
+| Exceso de destinos de primer nivel en flyout (4 tabs + 5 entradas) | Alto | Simplificar arquitectura de información (§12.3) |
+| Rutas duplicadas por tipo de página | Medio | Consolidar en una sola vía |
+| Accesibilidad incompleta | Alto | Checklist por pantalla y auditoría |
+| Sin feedback no bloqueante | Medio | Implementar snackbar/confirmaciones |
+| Estados vacíos/carga/error desiguales | Medio | Patrón canónico con `PSEmptyState`/`PSErrorState`/`PSLoadingState` |
+| Ajustes parciales ("Próximamente") | Medio | Completar `SettingsPage` |
 
 ---
 
@@ -1533,35 +1840,36 @@ Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente.
 ### 21.1 Checklist de arquitectura
 
 - [ ] `Domain` no referencia EF Core ni MAUI.
-- [ ] `Application` no referencia `Infrastructure`.
-- [ ] Cada módulo expone `Add<X>Module()`.
+- [ ] `Application` no referencia `Infrastructure`; `Core` no referencia `Application` ni `Infrastructure`.
+- [ ] Cada módulo expone `Add<Módulo>Application()` y `Add<Módulo>Infrastructure()` y está encadenado en `MauiProgram`.
 - [ ] Cada handler tiene una responsabilidad.
 - [ ] Cada entidad tiene invariantes probadas.
-- [ ] Cada consulta frecuente tiene índice y prueba.
-- [ ] Cada regla del motor tiene prueba.
-- [ ] No hay `NotImplementedException` en rutas activas.
-- [ ] No hay `Console.WriteLine` en producción.
-- [ ] La memoria del motor está documentada.
+- [ ] Cada consulta frecuente tiene índice y prueba de plan (`DatabaseIndexPlanTests`).
+- [ ] Cada regla del motor tiene prueba (pendiente de ampliar).
+- [ ] No hay `NotImplementedException` en `src/`.
+- [ ] No hay `Console.WriteLine` de depuración en producción.
+- [ ] La memoria del motor está documentada como efímera o persistida.
+- [ ] Todo cambio de esquema va en una migración EF nueva; no se amplía el bootstrap para esquemas nuevos.
 
 ### 21.2 Checklist de UI/UX
 
-- [ ] Máximo 5 destinos de primer nivel.
+- [ ] Máximo 5 destinos de primer nivel (ideal); sin rutas duplicadas por tipo de página.
 - [ ] Sin etiquetas duplicadas.
 - [ ] Toda pantalla cubre carga/vacío/error.
-- [ ] Todos los botones tienen descripción semántica.
+- [ ] Todos los botones e iconos tienen descripción semántica.
 - [ ] Contraste verificado en claro/oscuro.
-- [ ] Tokens de color y tipografía.
+- [ ] Colores solo con tokens de `Colors.xaml`; tipografía con estilos de `Typography.xaml`.
 - [ ] Estados vacíos con acción.
-- [ ] Snackbar uniforme.
-- [ ] Deep link de notificación funciona.
-- [ ] Onboarding completo.
+- [ ] Feedback de acciones exitosas definido (hoy sin snackbar).
+- [ ] Deep link de notificación funciona (`procrastop://task/{id}`, `procrastop://academic-help/{id}`).
+- [ ] Onboarding completo (propuesto).
 
 ### 21.3 Checklist de investigación
 
 - [ ] Consentimiento versionado.
 - [ ] Código de participante.
 - [ ] Pretest y postest registrados.
-- [ ] Eventos de uso.
+- [ ] Eventos de uso (`AppEvent`).
 - [ ] Exportación CSV/JSON.
 - [ ] Diccionario de datos.
 - [ ] Borrado de datos.
@@ -1573,23 +1881,26 @@ Leyenda: ✅ cubierto · 🟡 parcial · 🔴 ausente.
 
 Una feature se considera terminada cuando:
 
-1. Tiene comando/query y handler.
+1. Tiene comando/query y handler (o servicio de aplicación).
 2. Tiene validaciones de dominio.
-3. Tiene persistencia y mapeo.
-4. Tiene UI con estados.
+3. Tiene persistencia y mapeo (con migración si cambia el esquema).
+4. Tiene UI con estados y accesibilidad.
 5. Tiene pruebas (caso feliz, error, límite).
 6. Tiene documentación de la regla o métrica.
 7. No rompe recordatorios ni aviso de inicio.
-8. Pasa `dotnet build` y `dotnet test`.
+8. Pasa `dotnet build` del target y `dotnet test` (56/56 o más).
 
-### 21.5 Criterios de aceptación de la migración .NET 11
+### 21.5 Criterios de aceptación del proyecto .NET 11
 
 - [ ] Build Android sin errores.
-- [ ] 47/47 pruebas.
+- [ ] Build Windows sin errores (verificación rápida en Windows).
+- [ ] Pruebas **56/56** en verde.
 - [ ] Sin workloads faltantes.
-- [ ] Notificaciones de vencimiento e inicio funcionando.
-- [ ] Tema claro/oscuro correcto.
-- [ ] Navegación y deep links correctos.
+- [ ] Migraciones aplicadas correctamente sobre base nueva y sobre base anterior (bootstrap).
+- [ ] Notificaciones de vencimiento, inicio y ayuda funcionando en Android.
+- [ ] Apertura de tarea y consulta desde la notificación.
+- [ ] Tema claro/oscuro correcto con `AppThemeBinding`.
+- [ ] Navegación y `GoBackAsync` funcionando; trazas `[PS-NAV]` sin errores.
 - [ ] Sin regresiones visuales en pantallas clave.
 
 ---
@@ -1605,7 +1916,7 @@ qué archivos tocar y cómo verificar el resultado.
 Cada skill vive en su propia carpeta con un `SKILL.md`:
 
 ```text
-skills/
+.opencode/skills/
 └─ procrastop-add-command/
    ├─ SKILL.md
    ├─ examples/
@@ -1643,13 +1954,13 @@ description: Añade un comando CQRS a un módulo de ProcraStop con handler, DTO,
 | `procrastop-domain-entity` | Crear o modificar una entidad rica | Nueva entidad o invariante |
 | `procrastop-add-command` | Añadir comando + handler | Acción de escritura |
 | `procrastop-add-query` | Añadir query + handler + DTO | Lectura nueva |
-| `procrastop-ef-sqlite` | Añadir tabla/columna/índice | Cambio de esquema |
+| `procrastop-ef-sqlite` | Añadir tabla/columna/índice con migración EF | Cambio de esquema |
 | `procrastop-decision-rule` | Añadir regla al motor | Nuevo consejo |
 | `procrastop-epa-metric` | Añadir métrica conductual | Nuevo indicador EPA |
 | `procrastop-maui-page` | Crear página + ViewModel + DI | Nueva pantalla |
 | `procrastop-notifications` | Programar/cancelar avisos | Recordatorios |
 | `procrastop-testing` | Añadir pruebas xUnit | Cobertura |
-| `procrastop-migration-net11` | Migrar TFM y paquetes | Actualización de framework |
+| `procrastop-maui11-ui` | Tokens, estilos, componentes `PS*` y accesibilidad | Cambios visuales en `ProcraStop.Maui11` |
 
 ### 22.3 Plantilla de skill
 
@@ -1680,13 +1991,16 @@ description: <qué hace> Úsala cuando <disparador>.
 ## Reglas que no se pueden romper
 - No romper el recordatorio de vencimiento.
 - No romper el aviso de inicio previsto.
+- No romper el aviso de ayuda académica.
 - No introducir IA ni una tercera variable.
 - No presentar métricas internas como EPA.
+- No duplicar rutas de `ShellContent` en `Routing.RegisterRoute`.
+- Toda navegación de UI pasa por `ShellNavigation`.
 
 ## Verificación
 ```powershell
-dotnet build src/ProcraStop/ProcraStopApp.csproj -f net10.0-android
-dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
+dotnet build src/ProcraStop.Maui11/ProcraStop.Maui11.csproj -f net11.0-android
+dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj -v:minimal --nologo
 ```
 
 ## Anti-patrones
@@ -1702,14 +2016,15 @@ dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
 
 **Skill:** `procrastop-add-command`
 
-1. Crear `Application/<Módulo>/Commands/<Acción>/<Acción>Command.cs`.
-2. Crear `<Acción>CommandHandler.cs` con una dependencia por responsabilidad.
+1. Crear `src/ProcraStop.Application/<Módulo>/Commands/<Acción>/<Acción>Command.cs`.
+2. Crear `<Acción>CommandHandler.cs` con una dependencia por responsabilidad; inyectar
+   `TimeProvider? timeProvider = null` si maneja fechas.
 3. Validar en el dominio, no en el handler.
-4. Persistir con el repositorio.
+4. Persistir con el repositorio (`Application/<Módulo>/Abstractions/I<Entidad>Repository`).
 5. Sincronizar recordatorios con `SyncTaskRemindersAsync` si aplica.
-6. Registrar el handler en `DependencyInjection`.
-7. Exponer el método en la fachada si la UI la usa.
-8. Añadir prueba de caso feliz, error y límite.
+6. Registrar el handler en el `DependencyInjection.cs` del módulo (`Add<Módulo>Application`).
+7. Exponer el método en la fachada (`Facade/`) si la UI la usa.
+8. Añadir prueba de caso feliz, error y límite en `tests/ProcraStop.UnitTests/`.
 
 **Verificación:** build + test + prueba manual del flujo.
 
@@ -1717,14 +2032,17 @@ dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
 
 **Skill:** `procrastop-decision-rule`
 
-1. Identificar la señal en `DecisionContext`.
-2. Crear la regla en `Application/<Módulo>/Engine<Módulo>/Rules/`.
-3. Implementar `IsMatch` con umbrales explícitos.
-4. Implementar `Evaluate` con `Message`, `Reason`, `SuggestedAction`.
-5. Asignar `Category` y `Priority`.
-6. Registrar como `IDecisionRule`.
-7. Añadir pruebas: positiva, negativa, límite y cooldown.
-8. Documentar en el catálogo de reglas.
+1. Identificar la señal en `DecisionContext` (`src/ProcraStop.Core/Decisions/Context/`).
+2. Crear la regla en `src/ProcraStop.Application/<Módulo>/Engine<Módulo>/Rules/` (o en
+   `ProcraStop.Core/Decisions/Rules/Behavior/` si es transversal).
+3. Implementar `IsMatch(DecisionContext)` con umbrales explícitos.
+4. Implementar `CreateDecision(DecisionContext, IReadOnlyList<UnifiedSignal>)` devolviendo
+   `DecisionResult` con `Message`, `Reason`, `SuggestedAction`, `Score`, `Category` y `Type`.
+5. Asignar `Category` y `Priority` (tener presente que el motor aún no usa `Priority`).
+6. Registrar como `IDecisionRule` en el `DependencyInjection` del módulo.
+7. Añadir pruebas: positiva, negativa y límite (el cooldown no está operativo aún; probar la
+   memoria que realmente se actualiza).
+8. Documentar en el catálogo de reglas (§7.4).
 
 **Regla:** una regla no debe depender de otra; el motor las combina.
 
@@ -1732,41 +2050,57 @@ dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
 
 **Skill:** `procrastop-epa-metric`
 
-1. Verificar que existe el timestamp necesario.
-2. Si falta, añadir columna nullable + upgrade.
-3. Calcular la métrica en un servicio de aplicación.
+1. Verificar que existe el timestamp necesario (UTC).
+2. Si falta, añadir propiedad a la entidad de dominio + configuración EF + migración nueva
+   (`procrastop-ef-sqlite`), nunca ampliar el bootstrap.
+3. Calcular la métrica en un servicio de aplicación (`Application/<Módulo>/Analytics` o
+   `Services`).
 4. Exponerla en un DTO.
-5. Mostrarla en la pantalla de analítica.
-6. Añadir prueba con fechas controladas.
+5. Mostrarla en la pantalla de analítica correspondiente.
+6. Añadir prueba con fechas controladas (`Rehydrate`/`FromPersistence` con fechas fijas).
 7. Documentar fórmula y limitaciones.
 8. Etiquetarla como indicador conductual, no EPA.
 
-**Regla:** no usar `DateTime.UtcNow` en pruebas; usar `Rehydrate` con fechas fijas.
+**Regla:** no usar `DateTime.UtcNow` en pruebas; usar `TimeProvider` o fechas fijas.
 
 ### 22.7 Receta: añadir una página
 
 **Skill:** `procrastop-maui-page`
 
-1. Crear `Presentation/Views/<Nombre>Page.xaml` y code-behind.
-2. Crear `Presentation/ViewModels/<Nombre>ViewModel.cs`.
-3. Registrar ambos como `Transient`.
-4. Registrar la ruta en `AppShell.xaml.cs` si es detalle.
-5. Añadir `x:DataType` para bindings compilados.
-6. Cubrir estados carga/vacío/error.
-7. Añadir `SemanticProperties`.
-8. Verificar tema claro/oscuro.
+1. Crear `src/ProcraStop.Maui11/Views/<Módulo>/<Nombre>Page.xaml` y su code-behind.
+2. Crear `src/ProcraStop.Maui11/ViewModels/<Módulo>/<Nombre>ViewModel.cs`.
+3. Registrar ambos como `Transient` en `MauiProgram.cs`.
+4. Si es página de detalle/modal, registrar la ruta en `AppShell.xaml.cs` con
+   `Routing.RegisterRoute(Routes.<Const>, typeof(<Nombre>Page))` y añadir la constante/constructor
+   en `Navigation/Routes.cs`. No reutilizar una ruta de `ShellContent` ni registrar dos veces el
+   mismo tipo de página.
+5. Añadir `x:DataType` en la raíz y en cada `DataTemplate`; usar `{x:Reference PageRoot}` dentro
+   de plantillas, nunca `RelativeSource`.
+6. Cubrir estados con `PSLoadingState`, `PSEmptyState`, `PSErrorState`.
+7. Añadir `SemanticProperties.Description` en iconos/botones.
+8. Navegar con `ShellNavigation.GoToAsync` / `GoBackAsync`.
+9. Verificar compilación en Android/Windows y tema claro/oscuro.
 
 ### 22.8 Receta: cambiar el esquema
 
 **Skill:** `procrastop-ef-sqlite`
 
-1. Actualizar la entidad EF y `AppDbContext`.
-2. Añadir índice si hay consulta frecuente.
-3. Crear upgrade idempotente en `PersistenceDependencyInjection`.
-4. Añadir prueba de inicialización doble.
-5. Añadir prueba de plan de índice.
-6. Documentar en el diccionario de datos.
-7. Verificar que `EnsureCreated` no rompe bases existentes.
+1. Actualizar la entidad de dominio y/o la entidad EF y su configuración en
+   `src/ProcraStop.Infrastructure/DBContext/AppDbContext.cs`.
+2. Añadir índice (`HasIndex`) si hay consulta frecuente.
+3. Generar la migración:
+
+   ```powershell
+   dotnet ef migrations add <NombrePascalCase> --project src/ProcraStop.Infrastructure --startup-project src/ProcraStop.Infrastructure --context AppDbContext
+   ```
+
+4. Revisar la migración generada; no editar migraciones ya aplicadas ni sumar esquemas nuevos al
+   bootstrap de `PersistenceDependencyInjection.BootstrapLegacyDatabaseAsync`.
+5. Añadir prueba de plan de índice en `DatabaseIndexPlanTests` si aplica.
+6. Ejecutar `DatabaseInitializationTests` y `dotnet test` (56/56 o más).
+7. Documentar en el diccionario de datos (§9.4) y en la matriz EPA si corresponde.
+8. Verificar que `InitializeDatabaseAsync` aplica la migración sobre una base nueva y sobre una
+   base anterior existente.
 
 ### 22.9 Convenciones para skills
 
@@ -1789,7 +2123,9 @@ dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
 5. **Skill que introduce IA**: prohibido por diseño metodológico.
 6. **Skill que mezcla capas**: no poner EF en `Application`.
 7. **Skill que ignora la accesibilidad**: toda página debe tener etiquetas.
-8. **Skill que cambia el esquema sin upgrade**: prohibido.
+8. **Skill que cambia el esquema sin migración**: prohibido.
+9. **Skill que duplica rutas de `ShellContent`**: prohibido.
+10. **Skill que navega con `Shell.Current.GoToAsync` directamente**: usar `ShellNavigation`.
 
 ### 22.11 Cómo validar una skill
 
@@ -1811,27 +2147,29 @@ dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
 
 | Área | Archivo |
 |---|---|
-| Composición | `src/ProcraStop/MauiProgram.cs` |
-| Navegación | `src/ProcraStop/AppShell.xaml`, `AppShell.xaml.cs` |
+| Composición / DI | `src/ProcraStop.Maui11/MauiProgram.cs`, `src/ProcraStop.Maui11/Platforms/Android/MainApplication.cs` |
+| Navegación | `src/ProcraStop.Maui11/AppShell.xaml`, `AppShell.xaml.cs`, `Navigation/Routes.cs`, `Navigation/ShellNavigation.cs` |
+| Resiliencia UI | `src/ProcraStop.Maui11/Services/SafeUi.cs` |
 | Motor | `src/ProcraStop.Core/Decisions/Engine/DecisionEngine.cs` |
-| Contexto | `src/ProcraStop.Application/Decisions/DecisionContextBuilder.cs` |
-| Dominio tareas | `src/ProcraStop.Domain/Tasks/Entities/StudyTask.cs` |
-| Dominio cursos | `src/ProcraStop.Domain/Academic/Entities/Course.cs` |
-| Analítica | `src/ProcraStop.Application/Tasks/Analytics/TaskAnalyticsService.cs` |
-| Ayuda académica | `src/ProcraStop.Application/StudyTechniques/Services/AcademicHelpService.cs` |
-| Exámenes | `src/ProcraStop.Application/StudyTechniques/Services/ExamPreparationService.cs` |
-| Simulacros | `src/ProcraStop.Application/StudyTechniques/Services/ExamSimulationService.cs` |
-| Persistencia | `src/ProcraStop.Infrastructure/DBContext/AppDbContext.cs` |
-| Inicialización | `src/ProcraStop.Infrastructure/DBContext/PersistenceDependencyInjection.cs` |
-| Recordatorios | `src/ProcraStop.Infrastructure/Tasks/Services/TaskReminderService.cs` |
-| Android | `src/ProcraStop/Platforms/Android/Services/AndroidTaskReminderService.cs` |
-| Estilos | `src/ProcraStop/Resources/Styles/Colors.xaml`, `AppStyles.xaml` |
-| Base UI | `src/ProcraStop/Shared/UI/Layouts/BasePage.cs` |
-| Resiliencia | `src/ProcraStop/Diagnostics/AppCrashLogger.cs`, `src/ProcraStop/Shared/UI/SafeUi.cs` |
-| Diagnóstico de navegación | `src/ProcraStop/Diagnostics/NavigationSmokeTest.cs` |
-| Navegación segura | `src/ProcraStop/Shared/Services/ShellNavigation.cs` |
-| Rendimiento | `src/ProcraStop/Diagnostics/PerformanceTracer.cs` |
+| Memoria del motor | `src/ProcraStop.Core/Decisions/Memory/InMemoryDecisionMemoryStore.cs`, `DecisionMemory.cs` |
+| Contexto de decisión | `src/ProcraStop.Application/Decisions/DecisionContextBuilder.cs` |
+| Dominio tareas | `src/ProcraStop.Domain/Tasks/Entities/StudyTask.cs`, `Subtask.cs` |
+| Dominio cursos | `src/ProcraStop.Domain/Academic/Entities/Course.cs`, `ClassSchedule.cs` |
+| Ayuda académica | `src/ProcraStop.Domain/StudyTechniques/Entities/AcademicHelpRequest.cs`; `Application/StudyTechniques/Services/AcademicHelpService.cs` |
+| Exámenes / simulacros | `src/ProcraStop.Application/StudyTechniques/Services/ExamPreparationService.cs`, `ExamSimulationService.cs` |
+| Hábitos / estrés | `src/ProcraStop.Domain/Habits/Entities/Habit.cs`, `src/ProcraStop.Domain/Stress/Entities/StressRecord.cs` |
+| Motivación | `src/ProcraStop.Application/Motivation/Services/MotivationService.cs`, `src/ProcraStop.Domain/Motivation/Entities/` |
+| Colaboración | `src/ProcraStop.Application/Collaboration/Services/CollaborativeProjectService.cs` |
+| Persistencia | `src/ProcraStop.Infrastructure/DBContext/AppDbContext.cs`, `PersistenceDependencyInjection.cs`, `DatabasePerformanceInterceptor.cs` |
+| Migraciones | `src/ProcraStop.Infrastructure/DBContext/Migrations/` |
+| Recordatorios (Infrastructure) | `src/ProcraStop.Infrastructure/Tasks/Services/TaskReminderService.cs` |
+| Recordatorios (Android) | `src/ProcraStop.Maui11/Platforms/Android/Services/AndroidTaskReminderService.cs`, `TaskReminderReceiver.cs`, `TaskReminderSystemReceiver.cs`, `ReminderRuntime.cs`, `Platforms/Android/Workers/ReminderReconciliationWorker.cs` |
+| Deep links / notificación | `src/ProcraStop.Maui11/Platforms/Android/MainActivity.cs` |
+| Bienestar digital | `src/ProcraStop.Maui11/Services/AppUsage/IAppUsageService.cs`, `Platforms/Android/Services/AndroidAppUsageService.cs` |
+| Estilos | `src/ProcraStop.Maui11/Resources/Styles/{Colors,Typography,Spacing,Shapes,Controls,Styles}.xaml` |
+| Componentes `PS*` | `src/ProcraStop.Maui11/Components/` |
 | Pruebas | `tests/ProcraStop.UnitTests/` |
+| Skill UI/UX | `.opencode/skills/procra-uiux/SKILL.md` y `references/` |
 
 ### 23.2 Comandos de verificación
 
@@ -1840,10 +2178,13 @@ dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
 dotnet restore
 
 # Compilar Android
-dotnet build src/ProcraStop/ProcraStopApp.csproj -f net10.0-android
+dotnet build src/ProcraStop.Maui11/ProcraStop.Maui11.csproj -f net11.0-android -v:minimal
 
-# Pruebas
-dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj
+# Compilar Windows
+dotnet build src/ProcraStop.Maui11/ProcraStop.Maui11.csproj -f net11.0-windows10.0.19041.0 -v:minimal
+
+# Pruebas (esperado: 56/56)
+dotnet test tests/ProcraStop.UnitTests/ProcraStop.UnitTests.csproj -v:minimal --nologo
 
 # Vulnerabilidades
 dotnet list package --vulnerable
@@ -1869,6 +2210,7 @@ dotnet --version
 | Indicador interno | Métrica heurística de la app, no validada |
 | CQRS ligero | Separación de comandos y queries sin bus |
 | Proyección | Servicio que combina señales para la UI |
+| Bootstrap de base anterior | Upgrades idempotentes aplicados una sola vez a bases sin historial de migraciones EF |
 
 ### 23.4 Decisiones de arquitectura (ADR resumidas)
 
@@ -1878,12 +2220,14 @@ dotnet --version
 | ADR-002 | CQRS ligero sin bus de mensajes | Aceptada |
 | ADR-003 | Un motor de reglas, reglas modulares | Aceptada |
 | ADR-004 | SQLite + EF Core con `IDbContextFactory` | Aceptada |
-| ADR-005 | `EnsureCreated` + upgrades manuales (temporal) | Aceptada con deuda |
+| ADR-005 | Migraciones EF Core versionadas (`MigrateAsync`) + bootstrap único para bases anteriores sin historial | Aceptada |
 | ADR-006 | Valoración híbrida opcional por curso | Aceptada |
-| ADR-007 | Lecturas sin entidad nueva (subtareas) | Aceptada |
+| ADR-007 | Lecturas sin entidad nueva (subtareas como capítulos) | Aceptada |
 | ADR-008 | Simulacro como entidad separada | Aceptada |
-| ADR-009 | Migración a .NET 11 intencional | Aceptada |
-| ADR-010 | .NET 10 LTS como *fallback* | Aceptada |
+| ADR-009 | Plataforma .NET 11 / MAUI 11 con paquetes EF Core 11 | Aceptada |
+| ADR-010 | Un único proyecto MAUI 11; sin convivencia con frameworks anteriores | Aceptada |
+| ADR-011 | Memoria del motor en RAM (`InMemoryDecisionMemoryStore`) | Aceptada; revisar para estudio |
+| ADR-012 | Resiliencia con `ShellNavigation` (lease), `SafeUi` y `Trace.WriteLine` | Aceptada |
 
 ### 23.5 Referencias
 
@@ -1896,7 +2240,9 @@ dotnet --version
 
 ## Cierre
 
-ProcraStop tiene una base sólida y una deuda manejable. El valor del proyecto no está en parecer
-inteligente, sino en ser **transparente, reproducible y medible**. Este documento fija ese
-contrato: capas claras, reglas explicables, métricas etiquetadas, datos exportables y una
-migración a .NET 11 sin perder la memoria metodológica del estudio.
+ProcraStop tiene una base sólida sobre .NET 11 y una deuda manejable. El valor del proyecto no
+está en parecer inteligente, sino en ser **transparente, reproducible y medible**. Este documento
+fija ese contrato: capas claras, reglas explicables, métricas etiquetadas, migraciones
+versionadas y un circuito de investigación que todavía debe cerrarse antes de usar la app en un
+estudio con participantes.
+

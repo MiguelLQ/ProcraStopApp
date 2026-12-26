@@ -50,8 +50,17 @@ Registrar por separado fecha planificada y real de inicio, avance de hitos, sesi
 
 ## Base de datos durante desarrollo
 
-`AppDbContext` define el esquema y `InitializeDatabase` crea una base nueva con `EnsureCreated()`. Cuando cambie el modelo, crear una base de desarrollo nueva o borrar los datos de la instalacion de prueba antes de ejecutarla; `EnsureCreated()` no actualiza tablas existentes. Nunca borrar automaticamente la base en cada inicio. Antes de distribuir la app a usuarios con datos que deban conservarse, sustituir este procedimiento por migraciones versionadas y probar la actualizacion.
+`AppDbContext` declara el esquema EF Core y la app aplica 6 migraciones versionadas al
+iniciar (`PersistenceDependencyInjection.InitializeDatabaseAsync` → `MigrateAsync`); un
+bootstrap idempotente actualiza una sola vez las bases anteriores sin historial de
+migraciones. Nunca se borra automáticamente `procra-v3.db` en cada inicio. Los datos
+guardados en `procra.db` o `procra-v2.db` no se trasladan. Antes de cualquier cambio de
+esquema se añade una migración nueva y se conserva una copia de respaldo.
 
-Los flujos de inicio, examen, revision y ayuda usan `procra-v3.db` durante esta fase para no abrir una base de desarrollo con el esquema anterior. Los datos guardados en `procra.db` o `procra-v2.db` no se trasladan. La siguiente alteracion de esquema requiere otra base nueva o migraciones.
+Los flujos de inicio, examen, revision y ayuda usan `procra-v3.db` en
+`FileSystem.AppDataDirectory`. Las bases nuevas reciben las 6 migraciones de
+`src/ProcraStop.Infrastructure/DBContext/Migrations/` y las bases anteriores con tabla
+`Tasks` pasan una sola vez por el bootstrap de `InitializeDatabaseAsync` antes de
+`MigrateAsync`.
 
 La ayuda academica guarda una pregunta y la via elegida. "Preparar consulta" no envia mensajes: el estudiante registra por separado que ya consulto y que la duda se resolvio. La recomendacion y el detalle de tareas abren este flujo con el tema precargado.

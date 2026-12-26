@@ -42,6 +42,6 @@ public partial class AppShell : Shell
     }
 
     // Blindaje de eventos del pipeline de Shell: una excepción dentro de
-    // estos handlers rompe la navegación (bug real de la app .NET 10).
+    // estos handlers rompe la navegación (patrón de seguridad del proyecto).
     // Se añaden cuando se suscriban.
 }

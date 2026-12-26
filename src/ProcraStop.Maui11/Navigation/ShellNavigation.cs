@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace ProcraStop.Maui11.Navigation;
 
 /// <summary>
-/// Compuerta de navegación Shell (patrón probado en la app .NET 10):
+/// Compuerta de navegación Shell (patrón de seguridad del proyecto):
 /// serializa navegaciones con una lease global y DESCARTA peticiones
 /// concurrentes (doble toque) en vez de encolarlas. La lease puede
 /// recuperarse tras una pausa de Android sin liberar una navegación nueva.

@@ -61,7 +61,7 @@ public partial class PSAddSheet : ContentView
             finally
             {
                 // Nunca dejar estados a medias (lección del bug de
-                // Dashboard en la app .NET 10).
+                // Dashboard en el anfitrión).
                 Scrim.Opacity = 1;
                 SheetPanel.TranslationY = 0;
             }

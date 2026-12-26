@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="UTF-8" ?>
 <!-- Design System ProcraStop · tokens de color light/dark.
      Fuente: skill procra-uiux → references/design-system.md §2.
-     Convención (igual que la app .NET 10): cada token tiene dos claves
+     Convención del Design System: cada token tiene dos claves
      `<Token>Light` y `<Token>Dark`; los consumidores las unen con
      {AppThemeBinding Light={StaticResource X}Dark}, porque Color no admite
      AppThemeBinding como contenido (XAMLC: no ContentProperty). -->
