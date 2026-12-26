@@ -12,6 +12,9 @@ public partial class TaskCalendarDayCell : ContentView
     public static readonly BindableProperty SelectCommandProperty = BindableProperty.Create(
         nameof(SelectCommand), typeof(ICommand), typeof(TaskCalendarDayCell));
 
+    public static readonly BindableProperty ShowDayNameProperty = BindableProperty.Create(
+        nameof(ShowDayName), typeof(bool), typeof(TaskCalendarDayCell), true);
+
     public TaskCalendarDay? Day
     {
         get => (TaskCalendarDay?)GetValue(DayProperty);
@@ -22,6 +25,12 @@ public partial class TaskCalendarDayCell : ContentView
     {
         get => (ICommand?)GetValue(SelectCommandProperty);
         set => SetValue(SelectCommandProperty, value);
+    }
+
+    public bool ShowDayName
+    {
+        get => (bool)GetValue(ShowDayNameProperty);
+        set => SetValue(ShowDayNameProperty, value);
     }
 
     public TaskCalendarDayCell() => InitializeComponent();

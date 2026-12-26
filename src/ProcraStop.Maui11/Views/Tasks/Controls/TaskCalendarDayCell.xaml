@@ -19,9 +19,11 @@
 
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="0">
             <Label x:Name="DayNameLabel"
+                   IsVisible="{Binding ShowDayName, Source={x:Reference Root}}"
                    Text="{Binding Day.DayName, Source={x:Reference Root}}"
                    Style="{StaticResource LabelSmallStyle}"
-                   HorizontalTextAlignment="Center" />
+                   HorizontalTextAlignment="Center"
+                   VerticalTextAlignment="Center" />
             <Label x:Name="DayNumberLabel"
                    Grid.Row="1"
                    Text="{Binding Day.DayNumber, Source={x:Reference Root}}"

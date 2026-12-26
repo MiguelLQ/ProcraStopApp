@@ -11,6 +11,8 @@
         Style="{StaticResource PSChipStyle}">
     <Label Text="{Binding Text, Source={x:Reference Root}}"
            FontFamily="ManropeRegular" FontSize="12"
+           HorizontalOptions="Center" VerticalOptions="Center"
+           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
            TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
     <Border.Triggers>
         <DataTrigger TargetType="Border"

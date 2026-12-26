@@ -13,123 +13,136 @@
              x:Name="PageRoot"
              Title="Mis tareas">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
-        <Grid Grid.Row="0" Margin="20,4,20,0" ColumnDefinitions="*,48" ColumnSpacing="12">
-            <VerticalStackLayout Spacing="4" VerticalOptions="Center">
-                <Label Text="{Binding SelectedDateTitle}"
-                       Style="{StaticResource BodySmallStyle}" />
-            </VerticalStackLayout>
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Calendario"
+                     Order="Primary"
+                     Priority="0"
+                     Command="{Binding ToggleCalendarCommand}"
+                     SemanticProperties.Description="Expandir o contraer calendario">
+            <ToolbarItem.IconImageSource>
+                <FontImageSource FontFamily="FluentUI"
+                                 Glyph="{x:Static fonts:FluentUI.calendar_month_24_regular}"
+                                 Size="24"
+                                 Color="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+            </ToolbarItem.IconImageSource>
+        </ToolbarItem>
+    </ContentPage.ToolbarItems>
 
-            <Border Grid.Column="1"
-                    WidthRequest="48" HeightRequest="48"
-                    Padding="0"
-                    StrokeThickness="0"
-                    StrokeShape="RoundRectangle 14"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource PrimaryContainerLight}, Dark={StaticResource PrimaryContainerDark}}"
-                    SemanticProperties.Description="Expandir o contraer calendario">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding ToggleCalendarCommand}" />
-                </Border.GestureRecognizers>
-                <Label Text="{x:Static fonts:FluentUI.calendar_month_24_regular}"
-                       FontFamily="{x:Static fonts:FluentUI.FontFamily}"
-                       FontSize="22"
-                       HorizontalTextAlignment="Center"
-                       VerticalTextAlignment="Center"
-                       TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
-            </Border>
-        </Grid>
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <!-- Fecha seleccionada + calendario en card estilo Grial con handle inferior. -->
+        <Border Grid.Row="0"
+                Margin="20,0"
+                Padding="0"
+                StrokeShape="RoundRectangle 24"
+                Style="{StaticResource PSCardStyle}">
+            <Grid RowDefinitions="Auto,Auto">
+                <Grid Grid.Row="0" Padding="16,16,16,16" RowDefinitions="Auto,Auto" RowSpacing="8">
+                    <Label Text="{Binding SelectedDateTitle}"
+                           Style="{StaticResource BodySmallStyle}" />
 
-        <!-- Calendario sin card contenedora: la selección y los indicadores
-             aportan jerarquía sin añadir una superficie pesada. -->
-        <Grid Grid.Row="1" Margin="16,0" RowDefinitions="48,Auto" RowSpacing="4">
-            <Grid Grid.Row="0" ColumnDefinitions="48,*,Auto,48" ColumnSpacing="4">
-                <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent"
-                        SemanticProperties.Description="Periodo anterior">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding PreviousPeriodCommand}" />
-                    </Border.GestureRecognizers>
-                    <Label Text="{x:Static fonts:FluentUI.chevron_left_24_regular}"
-                           FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
-                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                </Border>
+                    <Grid Grid.Row="1" RowDefinitions="48,Auto" RowSpacing="4">
+                        <Grid Grid.Row="0" ColumnDefinitions="48,*,Auto,48" ColumnSpacing="4">
+                            <Border WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent"
+                                    SemanticProperties.Description="Periodo anterior">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding PreviousPeriodCommand}" />
+                                </Border.GestureRecognizers>
+                                <Label Text="{x:Static fonts:FluentUI.chevron_left_24_regular}"
+                                       FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
+                                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                            </Border>
 
-                <Label Grid.Column="1"
-                       Text="{Binding VisibleMonthTitle}"
-                       Style="{StaticResource TitleMediumStyle}"
-                       VerticalTextAlignment="Center" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding VisibleMonthTitle}"
+                                   Style="{StaticResource TitleMediumStyle}"
+                                   VerticalTextAlignment="Center" />
 
-                <Border Grid.Column="2" Padding="12,8" StrokeThickness="0"
-                        StrokeShape="RoundRectangle 14" BackgroundColor="Transparent"
-                        VerticalOptions="Center">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding GoTodayCommand}" />
-                    </Border.GestureRecognizers>
-                    <Label Text="Hoy"
-                           Style="{StaticResource LabelMediumStyle}"
-                           TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
-                </Border>
+                            <Border Grid.Column="2" Padding="12,8" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 14" BackgroundColor="Transparent"
+                                    VerticalOptions="Center">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding GoTodayCommand}" />
+                                </Border.GestureRecognizers>
+                                <Label Text="Hoy"
+                                       Style="{StaticResource LabelMediumStyle}"
+                                       TextColor="{AppThemeBinding Light={StaticResource PrimaryLight}, Dark={StaticResource PrimaryDark}}" />
+                            </Border>
 
-                <Border Grid.Column="3" WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent"
-                        SemanticProperties.Description="Periodo siguiente">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding NextPeriodCommand}" />
-                    </Border.GestureRecognizers>
-                    <Label Text="{x:Static fonts:FluentUI.chevron_right_24_regular}"
-                           FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
-                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                </Border>
-            </Grid>
+                            <Border Grid.Column="3" WidthRequest="48" HeightRequest="48" StrokeThickness="0" BackgroundColor="Transparent"
+                                    SemanticProperties.Description="Periodo siguiente">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding NextPeriodCommand}" />
+                                </Border.GestureRecognizers>
+                                <Label Text="{x:Static fonts:FluentUI.chevron_right_24_regular}"
+                                       FontFamily="{x:Static fonts:FluentUI.FontFamily}" FontSize="20"
+                                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                            </Border>
+                        </Grid>
 
-            <CollectionView Grid.Row="1"
-                            IsVisible="{Binding IsCompactCalendarVisible}"
-                            ItemsSource="{Binding WeekDays}"
-                            SelectionMode="None"
-                            HeightRequest="64"
-                            VerticalScrollBarVisibility="Never"
-                            HorizontalScrollBarVisibility="Never">
-                <CollectionView.ItemsLayout>
-                    <GridItemsLayout Orientation="Vertical" Span="7" VerticalItemSpacing="0" HorizontalItemSpacing="4" />
-                </CollectionView.ItemsLayout>
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="vm:TaskCalendarDay">
-                        <taskControls:TaskCalendarDayCell Day="{Binding .}"
-                            SelectCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectDateCommand}" />
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+                        <CollectionView Grid.Row="1"
+                                        IsVisible="{Binding IsCompactCalendarVisible}"
+                                        ItemsSource="{Binding WeekDays}"
+                                        SelectionMode="None"
+                                        HeightRequest="64"
+                                        VerticalScrollBarVisibility="Never"
+                                        HorizontalScrollBarVisibility="Never">
+                            <CollectionView.ItemsLayout>
+                                <GridItemsLayout Orientation="Vertical" Span="7" VerticalItemSpacing="0" HorizontalItemSpacing="4" />
+                            </CollectionView.ItemsLayout>
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TaskCalendarDay">
+                                    <taskControls:TaskCalendarDayCell Day="{Binding .}"
+                                        ShowDayName="True"
+                                        SelectCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectDateCommand}" />
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
 
-            <Grid Grid.Row="1"
-                  IsVisible="{Binding IsCalendarExpanded}"
-                  RowDefinitions="24,288" RowSpacing="4">
-                <Grid ColumnDefinitions="*,*,*,*,*,*,*">
-                    <Label Grid.Column="0" Text="lun" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
-                    <Label Grid.Column="1" Text="mar" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
-                    <Label Grid.Column="2" Text="mié" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
-                    <Label Grid.Column="3" Text="jue" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
-                    <Label Grid.Column="4" Text="vie" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
-                    <Label Grid.Column="5" Text="sáb" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
-                    <Label Grid.Column="6" Text="dom" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                        <Grid Grid.Row="1"
+                              IsVisible="{Binding IsCalendarExpanded}"
+                              RowDefinitions="24,288" RowSpacing="4">
+                            <Grid ColumnDefinitions="*,*,*,*,*,*,*">
+                                <Label Grid.Column="0" Text="lun" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="1" Text="mar" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="2" Text="mié" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="3" Text="jue" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="4" Text="vie" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="5" Text="sáb" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="6" Text="dom" Style="{StaticResource LabelSmallStyle}" HorizontalTextAlignment="Center" />
+                            </Grid>
+                            <!-- 6 filas × 48 dp: calendario estable y táctil sin medir cada celda. -->
+                            <CollectionView Grid.Row="1"
+                                            ItemsSource="{Binding MonthDays}"
+                                            SelectionMode="None"
+                                            VerticalScrollBarVisibility="Never"
+                                            HorizontalScrollBarVisibility="Never">
+                                <CollectionView.ItemsLayout>
+                                    <GridItemsLayout Orientation="Vertical" Span="7" VerticalItemSpacing="0" HorizontalItemSpacing="4" />
+                                </CollectionView.ItemsLayout>
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TaskCalendarDay">
+                                        <taskControls:TaskCalendarDayCell Day="{Binding .}"
+                                            ShowDayName="False"
+                                            SelectCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectDateCommand}" />
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </Grid>
+                    </Grid>
                 </Grid>
-                <!-- 6 filas × 48 dp: calendario estable y táctil sin medir cada celda. -->
-                <CollectionView Grid.Row="1"
-                                ItemsSource="{Binding MonthDays}"
-                                SelectionMode="None"
-                                VerticalScrollBarVisibility="Never"
-                                HorizontalScrollBarVisibility="Never">
-                    <CollectionView.ItemsLayout>
-                        <GridItemsLayout Orientation="Vertical" Span="7" VerticalItemSpacing="0" HorizontalItemSpacing="4" />
-                    </CollectionView.ItemsLayout>
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:TaskCalendarDay">
-                            <taskControls:TaskCalendarDayCell Day="{Binding .}"
-                                SelectCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.SelectDateCommand}" />
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-            </Grid>
-        </Grid>
 
-        <CollectionView Grid.Row="2"
+                <!-- Handle inferior centrado (patrón card Grial). -->
+                <BoxView Grid.Row="1"
+                         WidthRequest="40"
+                         HeightRequest="4"
+                         CornerRadius="2"
+                         Margin="0,0,0,12"
+                         HorizontalOptions="Center"
+                         Color="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}" />
+            </Grid>
+        </Border>
+
+        <CollectionView Grid.Row="1"
                         Margin="20,0"
                         HeightRequest="42"
                         ItemsSource="{Binding Filters}"
@@ -147,7 +160,7 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <Grid Grid.Row="3" Margin="20,0">
+        <Grid Grid.Row="2" Margin="20,0">
             <indicators:PSLoadingState IsVisible="{Binding IsLoading}"
                                        Message="Cargando actividades…"
                                        VerticalOptions="Start" />
@@ -307,7 +320,7 @@
             </Border>
         </Grid>
 
-        <buttons:PSFab Grid.RowSpan="4"
+        <buttons:PSFab Grid.RowSpan="3"
                        ZIndex="1"
                        HorizontalOptions="End"
                        VerticalOptions="End"
@@ -315,7 +328,7 @@
                        Command="{Binding OpenAddSheetCommand}"
                        SemanticProperties.Description="Agregar actividad" />
 
-        <sheets:PSAddSheet Grid.RowSpan="4" ZIndex="10"
+        <sheets:PSAddSheet Grid.RowSpan="3" ZIndex="10"
                            BindingContext="{Binding AddSheet}" />
     </Grid>
 </ContentPage>
